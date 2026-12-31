@@ -109,6 +109,15 @@ export const en = {
   "note.open subtask added": "open subtask added",
   "note.open subtask": "open subtask reopened",
   "note.subtask started": "subtask started",
+  "help.deleteTask": "Delete this task",
+  "help.deleteSubtask": "Delete this subtask",
+  "help.subtaskTodo": "Move this subtask back to To do",
+  "help.subtaskInProgress": "Mark this subtask as in progress",
+  "help.subtaskDone": "Mark this subtask as done",
+  "help.addSubtask": "Add a subtask or fix",
+  "help.createTask": "Create task",
+  "help.editTask": "Edit this task",
+  "help.calendar": "Choose due date in calendar",
 } as const
 
 export type MessageKey = keyof typeof en

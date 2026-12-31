@@ -169,6 +169,7 @@ function kindLabel(kind: SubtaskKind): string {
 }
 
 const ICON = {
+  plus: "opencode-todo-flow:tf-plus",
   calendar: "opencode-todo-flow:tf-calendar",
   edit: "opencode-todo-flow:tf-edit",
   trash: "opencode-todo-flow:tf-trash",
@@ -176,23 +177,62 @@ const ICON = {
   arrowRight: "opencode-todo-flow:tf-arrow-right",
 }
 
-function mainStatusOptions(): { value: string; label: string }[] {
-  return STATUSES.map((value) => ({ value, label: statusLabel(value) }))
+function mainStatusOptions(): { value: string; label: string; help?: string }[] {
+  const helps: Record<string, string> = {
+    backlog: "Move this task to Backlog",
+    in_progress: "Mark this task as in progress",
+    review: "Submit this task for review",
+    rework: "Move this task back to rework",
+    done: "Mark this task as done",
+  }
+  return STATUSES.map((value) => ({ value, label: statusLabel(value), help: helps[value] }))
 }
 
-function priorityOptions(): { value: string; label: string }[] {
-  return PRIORITIES.map((value) => ({ value, label: priorityLabel(value) }))
+function priorityOptions(): { value: string; label: string; help?: string }[] {
+  return PRIORITIES.map((value) => ({ value, label: priorityLabel(value), help: "Priority: " + priorityLabel(value) }))
 }
 
-function createStatusOptions(): { value: string; label: string }[] {
+function createStatusOptions(): { value: string; label: string; help?: string }[] {
   return mainStatusOptions().filter((option) => option.value === "backlog" || option.value === "in_progress")
 }
 
-function kindOptions(): { value: string; label: string }[] {
+function kindOptions(): { value: string; label: string; help?: string }[] {
   return [
-    { value: "task", label: kindLabel("task") },
-    { value: "fix", label: kindLabel("fix") },
+    { value: "task", label: kindLabel("task"), help: "Ordinary subtask" },
+    { value: "fix", label: kindLabel("fix"), help: "Review fix requested after review" },
   ]
+}
+
+function priorityChipColors(priority: Priority): { color: SemanticToken; fill: SemanticToken } {
+  if (priority === "urgent") return { color: "status-warning", fill: "status-warning-bg" }
+  if (priority === "high") return { color: "status-danger", fill: "status-danger-bg" }
+  return { color: "text-weak", fill: "surface-1" }
+}
+
+function dueChipStyle(
+  dueDate: string | null,
+  status: Status,
+): { label: string; color: SemanticToken; fill: SemanticToken } | null {
+  if (!dueDate) return null
+  if (status !== "done" && dueDate < todayStr()) {
+    return { label: t("overdue") + " · " + formatDate(dueDate), color: "status-danger", fill: "status-danger-bg" }
+  }
+  if (status !== "done" && dueDate === todayStr()) {
+    return {
+      label: t("dueToday") + " · " + formatDate(dueDate),
+      color: "status-warning",
+      fill: "status-warning-bg",
+    }
+  }
+  return { label: t("dueShort", { date: formatDate(dueDate) }), color: "text-weak", fill: "surface-1" }
+}
+
+function statusDotColor(status: Status): SemanticToken {
+  if (status === "in_progress") return "status-info"
+  if (status === "review") return "status-warning"
+  if (status === "rework") return "status-danger"
+  if (status === "done") return "status-success"
+  return "text-weaker"
 }
 
 function noteLabel(note: string | undefined): string {
@@ -949,6 +989,7 @@ export default plugin.defineWindow((ctx) => {
     options: {
       icon: string
       label: string
+      help?: string
       color?: SemanticToken
       selected?: boolean
       disabled?: boolean
@@ -968,7 +1009,7 @@ export default plugin.defineWindow((ctx) => {
       focusable: true,
       role: "button",
       label: options.label,
-      help: options.label,
+      help: options.help ?? options.label,
       helpSide: "top",
       hover: "surface-hover",
       press: "surface-press",
@@ -992,7 +1033,7 @@ export default plugin.defineWindow((ctx) => {
   function textOptionButtons(
     view: View,
     keyPrefix: string,
-    options: { value: string; label: string }[],
+    options: { value: string; label: string; help?: string }[],
     current: string,
     disabled: boolean,
     onSelect: (value: string) => void | Promise<void>,
@@ -1003,6 +1044,7 @@ export default plugin.defineWindow((ctx) => {
         ui.button({
           key: keyPrefix + "-" + option.value,
           text: option.label,
+          ...(option.help ? { help: option.help, helpSide: "top" as Side } : {}),
           variant: option.value === current ? "primary" : "outline",
           size: "small",
           pressed: option.value === current,
@@ -1012,6 +1054,59 @@ export default plugin.defineWindow((ctx) => {
           }),
         }),
       ),
+    )
+  }
+
+  function priorityOptionButtons(
+    view: View,
+    keyPrefix: string,
+    options: { value: string; label: string; help?: string }[],
+    current: string,
+    disabled: boolean,
+    onSelect: (value: string) => void | Promise<void>,
+  ): UiNode {
+    return ui.row(
+      { key: keyPrefix, gap: 6, align: "center", wrap: true },
+      options.map((option) => {
+        const selected = option.value === current
+        const tone: SemanticToken | null =
+          option.value === "urgent" ? "status-warning" : option.value === "high" ? "status-danger" : null
+        const fill =
+          option.value === "urgent"
+            ? "status-warning-bg"
+            : option.value === "high"
+              ? "status-danger-bg"
+              : "surface-selected"
+        return ui.row(
+          {
+            key: keyPrefix + "-" + option.value,
+            role: "button",
+            focusable: true,
+            label: option.label,
+            ...(option.help ? { help: option.help, helpSide: "top" } : {}),
+            px: 10,
+            py: 5,
+            radius: 8,
+            border: selected ? (tone ?? "border-strong") : (tone ?? "border-weak"),
+            borderWidth: 1,
+            ...(selected ? { fill } : {}),
+            hover: "surface-hover",
+            press: "surface-press",
+            ...(disabled ? { disabled: true } : {}),
+            onPress: view.Handler(async () => {
+              if (!disabled && option.value !== current) await onSelect(option.value)
+            }),
+          },
+          [
+            ui.text(option.label, {
+              key: keyPrefix + "-" + option.value + "-t",
+              size: 12,
+              color: tone ?? (selected ? "text-strong" : "text-base"),
+              weight: selected ? "semibold" : "medium",
+            }),
+          ],
+        )
+      }),
     )
   }
 
@@ -1151,7 +1246,7 @@ export default plugin.defineWindow((ctx) => {
       onToggleCalendar: () => void
       onCalendarMonth: (monthKey: string) => void
     },
-    statusOptions: { value: string; label: string }[] = mainStatusOptions(),
+    statusOptions: { value: string; label: string; help?: string }[] = mainStatusOptions(),
   ): UiNode {
     return ui.col({ key: keyPrefix + "-wrap", gap: 12, w: "full" }, [
       ui.row({ key: keyPrefix + "-row", gap: 18, align: "start", wrap: true, w: "full" }, [
@@ -1163,7 +1258,7 @@ export default plugin.defineWindow((ctx) => {
         ]),
         ui.col({ key: keyPrefix + "-priority-group", gap: 6, align: "start" }, [
           fieldLabel(keyPrefix + "-priority-label", t("fieldPriority")),
-          textOptionButtons(view, keyPrefix + "-priority", priorityOptions(), values.priority, disabled, (value) =>
+          priorityOptionButtons(view, keyPrefix + "-priority", priorityOptions(), values.priority, disabled, (value) =>
             handlers.onPriority(value as Priority),
           ),
         ]),
@@ -1175,7 +1270,7 @@ export default plugin.defineWindow((ctx) => {
               role: "button",
               focusable: true,
               label: (values.dueDate ? formatDate(values.dueDate) : t("dueNotSet")) + " · " + t("calendar"),
-              help: t("calendar"),
+              help: t("help.calendar"),
               helpSide: "top",
               gap: 6,
               align: "center",
@@ -1230,7 +1325,9 @@ export default plugin.defineWindow((ctx) => {
     const chips: UiNode[] = []
     if (counts) {
       if (counts.in_progress > 0) {
-        chips.push(chip(key + "-c-progress", statusLabel("in_progress") + " · " + String(counts.in_progress)))
+        chips.push(
+          chip(key + "-c-progress", statusLabel("in_progress") + " · " + String(counts.in_progress), "status-info", "status-info-bg"),
+        )
       }
       if (counts.review > 0) {
         chips.push(chip(key + "-c-review", statusLabel("review") + " · " + String(counts.review)))
@@ -1406,15 +1503,13 @@ export default plugin.defineWindow((ctx) => {
     const preview = task.title.trim() && task.description.trim() ? descriptionPreview(task.description) : ""
     const total = task.subtasks.length
     const done = task.subtasks.filter((subtask) => subtask.status === "done").length
-    const overdue = !!task.dueDate && task.dueDate < todayStr() && task.status !== "done"
+    const prioStyle = priorityChipColors(task.priority)
+    const dueStyle = dueChipStyle(task.dueDate, task.status)
     const chips: UiNode[] = [
-      chip(key + "-prio", priorityLabel(task.priority)),
+      chip(key + "-prio", priorityLabel(task.priority), prioStyle.color, prioStyle.fill),
     ]
-    if (task.dueDate) {
-      const label = overdue
-        ? t("overdue") + " · " + formatDate(task.dueDate)
-        : t("dueShort", { date: formatDate(task.dueDate) })
-      chips.push(chip(key + "-due", label, overdue ? "status-danger" : "text-weak", overdue ? "status-danger-bg" : "surface-1"))
+    if (dueStyle) {
+      chips.push(chip(key + "-due", dueStyle.label, dueStyle.color, dueStyle.fill))
     }
     if (total > 0) {
       chips.push(
@@ -1427,8 +1522,8 @@ export default plugin.defineWindow((ctx) => {
         w: "full",
         gap: 6,
         fill: "surface-2",
-        border: "border-weak",
-        borderWidth: 1,
+        border: task.status === "in_progress" ? "status-info" : "border-weak",
+        borderWidth: task.status === "in_progress" ? 2 : 1,
         radius: 10,
         pad: 10,
         cursor: "pointer",
@@ -1548,7 +1643,7 @@ export default plugin.defineWindow((ctx) => {
               : {}),
           },
           [
-            ui.row({ key: key + "-dot", w: 8, h: 8, radius: 999, fill: "text-weaker" }),
+            ui.row({ key: key + "-dot", w: 8, h: 8, radius: 999, fill: statusDotColor(status) }),
             ui.text(statusLabel(status), {
               key: key + "-label",
               size: 12,
@@ -1651,6 +1746,9 @@ export default plugin.defineWindow((ctx) => {
             ui.button({
               key: "create-submit",
               text: t("create"),
+              icon: ICON.plus,
+              help: t("help.createTask"),
+              helpSide: "top",
               variant: "primary",
               size: "normal",
               disabled: busy,
@@ -1759,6 +1857,8 @@ export default plugin.defineWindow((ctx) => {
             ui.button({
               key: key + "-status-backlog",
               text: subtaskStatusLabel("backlog"),
+              help: t("help.subtaskTodo"),
+              helpSide: "top",
               variant: subtask.status === "backlog" ? "primary" : "outline",
               size: "small",
               pressed: subtask.status === "backlog",
@@ -1770,6 +1870,8 @@ export default plugin.defineWindow((ctx) => {
             ui.button({
               key: key + "-status-in_progress",
               text: subtaskStatusLabel("in_progress"),
+              help: t("help.subtaskInProgress"),
+              helpSide: "top",
               variant: subtask.status === "in_progress" ? "primary" : "outline",
               size: "small",
               pressed: subtask.status === "in_progress",
@@ -1783,6 +1885,8 @@ export default plugin.defineWindow((ctx) => {
             ui.button({
               key: key + "-status-done",
               text: subtaskStatusLabel("done"),
+              help: t("help.subtaskDone"),
+              helpSide: "top",
               variant: subtask.status === "done" ? "primary" : "outline",
               size: "small",
               pressed: subtask.status === "done",
@@ -1793,8 +1897,9 @@ export default plugin.defineWindow((ctx) => {
             }),
             iconButton(view, key + "-delete", {
               icon: ICON.trash,
-              label: t("delete"),
-              color: "text-weak",
+              label: t("help.deleteSubtask"),
+              help: t("help.deleteSubtask"),
+              color: "status-danger",
               disabled: busy,
               size: 28,
               iconSize: 15,
@@ -1843,21 +1948,15 @@ export default plugin.defineWindow((ctx) => {
     const key = "task-detail-" + task.id
     const total = task.subtasks.length
     const done = task.subtasks.filter((subtask) => subtask.status === "done").length
-    const overdue = !!task.dueDate && task.dueDate < todayStr() && task.status !== "done"
     const children: (UiNode | null)[] = []
     children.push(taskError ? errorBanner(view, key + "-error", taskError) : null)
 
+    const prioStyle = priorityChipColors(task.priority)
+    const dueStyle = dueChipStyle(task.dueDate, task.status)
     const headerChips = ui.row({ key: key + "-chips", gap: 8, align: "center", wrap: true }, [
       ui.text(task.id, { key: key + "-id", size: 12, color: "text-weaker", mono: true }),
-      chip(key + "-prio-head", priorityLabel(task.priority)),
-      task.dueDate
-        ? chip(
-            key + "-due-head",
-            overdue ? t("overdue") + " · " + formatDate(task.dueDate) : t("dueShort", { date: formatDate(task.dueDate) }),
-            overdue ? "status-danger" : "text-weak",
-            overdue ? "status-danger-bg" : "surface-1",
-          )
-        : null,
+      chip(key + "-prio-head", priorityLabel(task.priority), prioStyle.color, prioStyle.fill),
+      dueStyle ? chip(key + "-due-head", dueStyle.label, dueStyle.color, dueStyle.fill) : null,
       total > 0 ? chip(key + "-sub-head", t("subtasksProgress", { done, total }), "text-weak") : null,
     ])
     const headerActions = !editingTask
@@ -1865,14 +1964,16 @@ export default plugin.defineWindow((ctx) => {
           iconButton(view, key + "-edit", {
             icon: ICON.edit,
             label: t("editTask"),
+            help: t("help.editTask"),
             color: "text-base",
             disabled: busy,
             onPress: () => startEditTask(),
           }),
           iconButton(view, key + "-delete", {
             icon: ICON.trash,
-            label: t("delete"),
-            color: "text-weak",
+            label: t("help.deleteTask"),
+            help: t("help.deleteTask"),
+            color: "status-danger",
             disabled: busy,
             onPress: async () => {
               await deleteCurrentTask()
@@ -2172,6 +2273,9 @@ export default plugin.defineWindow((ctx) => {
             ui.button({
               key: key + "-subtasks-add-btn",
               text: t("add"),
+              icon: ICON.plus,
+              help: t("help.addSubtask"),
+              helpSide: "top",
               variant: "outline",
               size: "small",
               disabled: busy,
@@ -2180,7 +2284,7 @@ export default plugin.defineWindow((ctx) => {
               }),
             }),
           ]),
-          ui.col({ key: key + "-subtasks-kind-col", gap: 6, w: "full" }, [
+          ui.row({ key: key + "-subtasks-kind-row", gap: 8, w: "full", align: "center", wrap: true }, [
             fieldLabel(key + "-subtasks-kind-label", t("fieldKind")),
             textOptionButtons(view, key + "-subtasks-kind", kindOptions(), newSubtaskKind, busy, (value) => {
               if (value === "task" || value === "fix") {
