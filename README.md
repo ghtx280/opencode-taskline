@@ -7,6 +7,14 @@ A **sidebar tasks & todo board** for **OpenCode Desktop** with a built-in agent 
 - **UI language:** English only
 - **Compatible with:** OpenCode 2 / Desktop plugin contract `1.22` (tested on OpenCode Desktop 2.7.0)
 
+## Screenshots
+
+![Taskline task board in OpenCode Desktop](docs/screenshots/board.png)
+
+| Task detail | New task |
+| --- | --- |
+| ![Task detail with subtasks and review actions](docs/screenshots/task-detail.png) | ![New task form](docs/screenshots/new-task.png) |
+
 ## Features
 
 - **Taskline item in the sidebar** with a **live badge** showing the number of backlog tasks (not taken into work yet). For an open session it counts the current project's backlog; on Home it sums the backlog across all projects. Updates in real time when you or the agent add, move or delete tasks. Click the item or run **`/tasks`** to open the modal.
