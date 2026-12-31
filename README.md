@@ -17,8 +17,8 @@ The visible name in OpenCode is **Tasks**. Working package name: `opencode-todo-
   - due date is chosen **only through the calendar icon** and an **inline button calendar** with month navigation; creating a task automatically sets the due date to **today**; today's cell is highlighted in the calendar (accent border/fill), overdue tasks are highlighted in the list;
   - **description is required, title is optional** — the minimum to create a task is just the description;
   - subtasks and review **fixes** (separate kinds, each with statuses `backlog` / `in_progress` / `done`);
-  - title (optional) and description (required) are stacked in a **column**, then **one row** of label-over-icon groups for status, priority and due date; all controls are **colored icon buttons** instead of text buttons, not dropdowns;
-  - subtask cards use a readable two-block row: id/kind + text on the left, and a 2×2 grid of icon buttons on the right (statuses + delete);
+  - title (optional) and description (required) are stacked in a **column**, then **one row** of label-over groups: status and priority are **icon buttons** (plugin-owned SVGs; statuses are gray/blue/yellow/red/green, only urgent is red among priorities), while the due date is a single **date + calendar icon button**; Create/Save/Cancel are plain light/outline text buttons;
+  - subtask cards use a readable two-block row: id + colored text type + task text on the left, and a 2×2 grid of icon buttons on the right (statuses + neutral trash icon); the subtask type selector is colored text too;
   - opening a task shows a **read-only view** (title on top, description below, no field labels); editing starts only after pressing the edit icon button (save/cancel are icon buttons too);
   - activity history, manual status/priority/due/edit/delete (with confirmation).
 - **Board ordering**: priority first (`urgent > high > medium > low`), then due date (earliest first, no due last), then manual order. The same ordering is used for the list, for the agent and for `todo_next`.

@@ -420,35 +420,43 @@ function statusColor(status) {
     return "status-success";
   return "text-weak";
 }
+var ICON = {
+  backlog: "opencode-todo-flow:tf-backlog",
+  inProgress: "opencode-todo-flow:tf-in-progress",
+  review: "opencode-todo-flow:tf-review",
+  rework: "opencode-todo-flow:tf-rework",
+  done: "opencode-todo-flow:tf-done",
+  urgent: "opencode-todo-flow:tf-urgent",
+  high: "opencode-todo-flow:tf-high",
+  medium: "opencode-todo-flow:tf-medium",
+  low: "opencode-todo-flow:tf-low",
+  calendar: "opencode-todo-flow:tf-calendar",
+  edit: "opencode-todo-flow:tf-edit",
+  trash: "opencode-todo-flow:tf-trash",
+  arrowLeft: "opencode-todo-flow:tf-arrow-left",
+  arrowRight: "opencode-todo-flow:tf-arrow-right"
+};
 var STATUS_ICONS = {
-  backlog: { icon: "list", color: "text-weak" },
-  in_progress: { icon: "play", color: "accent" },
-  review: { icon: "magnifying-glass", color: "status-info" },
-  rework: { icon: "refresh", color: "status-warning" },
-  done: { icon: "circle-check", color: "status-success" }
+  backlog: { icon: ICON.backlog, color: "text-weak" },
+  in_progress: { icon: ICON.inProgress, color: "status-info" },
+  review: { icon: ICON.review, color: "status-warning" },
+  rework: { icon: ICON.rework, color: "status-danger" },
+  done: { icon: ICON.done, color: "status-success" }
 };
 var PRIORITY_ICONS = {
-  urgent: { icon: "flag", color: "status-danger" },
-  high: { icon: "arrow-up", color: "status-warning" },
-  medium: { icon: "arrow-right", color: "accent" },
-  low: { icon: "arrow-down", color: "text-weaker" }
+  urgent: { icon: ICON.urgent, color: "status-danger" },
+  high: { icon: ICON.high, color: "text-weak" },
+  medium: { icon: ICON.medium, color: "text-weak" },
+  low: { icon: ICON.low, color: "text-weak" }
 };
-var KIND_ICONS = {
-  task: { icon: "list", color: "text-weak" },
-  fix: { icon: "edit", color: "status-warning" }
-};
+function kindColor(kind) {
+  return kind === "fix" ? "status-warning" : "status-info";
+}
 function mainStatusItems() {
   return STATUSES.map((value) => ({ value, ...STATUS_ICONS[value], label: statusLabel(value) }));
 }
 function priorityItems() {
   return PRIORITIES.map((value) => ({ value, ...PRIORITY_ICONS[value], label: priorityLabel(value) }));
-}
-function kindItems() {
-  return ["task", "fix"].map((value) => ({
-    value,
-    ...KIND_ICONS[value],
-    label: kindLabel(value)
-  }));
 }
 function noteLabel(note) {
   if (!note)
@@ -1166,9 +1174,9 @@ var init_default = plugin.defineWindow((ctx) => {
       helpSide: "top",
       hover: "surface-hover",
       press: "surface-press",
-      border: selected ? "accent" : "border-weak",
-      borderWidth: selected ? 2 : 1,
-      ...selected ? { fill: "accent-subtle" } : {},
+      border: selected ? "border-strong" : "border-weak",
+      borderWidth: 1,
+      ...selected ? { fill: "surface-selected" } : {},
       ...options.disabled ? { disabled: true } : {},
       onPress: view.Handler(async () => {
         if (!options.disabled)
@@ -1195,6 +1203,36 @@ var init_default = plugin.defineWindow((ctx) => {
           await onSelect(item.value);
       }
     })));
+  }
+  function textChoiceButton(view, key, options) {
+    return ui.row({
+      key,
+      role: "button",
+      focusable: true,
+      label: options.label,
+      gap: 4,
+      align: "center",
+      px: 8,
+      py: 4,
+      radius: 8,
+      border: options.selected ? "border-strong" : "border-weak",
+      borderWidth: 1,
+      ...options.selected ? { fill: "surface-selected" } : {},
+      hover: "surface-hover",
+      press: "surface-press",
+      ...options.disabled ? { disabled: true } : {},
+      onPress: view.Handler(async () => {
+        if (!options.disabled)
+          await options.onPress();
+      })
+    }, [
+      ui.text(options.label, {
+        key: key + "-t",
+        size: 12,
+        color: options.color,
+        weight: options.selected ? "semibold" : "medium"
+      })
+    ]);
   }
   function renderCalendar(view, keyPrefix, monthKey, selected, disabled, onPick, onChangeMonth) {
     const [yearText, monthText] = monthKey.split("-");
@@ -1264,7 +1302,7 @@ var init_default = plugin.defineWindow((ctx) => {
     }, [
       ui.row({ key: keyPrefix + "-head", gap: 6, align: "center", w: "full" }, [
         iconButton(view, keyPrefix + "-prev", {
-          icon: "arrow-left",
+          icon: ICON.arrowLeft,
           label: t("prevMonth"),
           color: "text-weak",
           size: 28,
@@ -1281,7 +1319,7 @@ var init_default = plugin.defineWindow((ctx) => {
           textAlign: "center"
         }),
         iconButton(view, keyPrefix + "-next", {
-          icon: "arrow-right",
+          icon: ICON.arrowRight,
           label: t("nextMonth"),
           color: "text-weak",
           size: 28,
@@ -1313,20 +1351,39 @@ var init_default = plugin.defineWindow((ctx) => {
         ]),
         ui.col({ key: keyPrefix + "-due-group", gap: 6, align: "start" }, [
           fieldLabel(keyPrefix + "-due-label", t("fieldDue")),
-          ui.row({ key: keyPrefix + "-due-row", gap: 8, align: "center" }, [
-            iconButton(view, keyPrefix + "-due-cal-toggle", {
-              icon: "calendar",
-              label: t("calendar"),
-              color: "accent",
-              selected: calendarOpen,
-              disabled,
-              onPress: () => handlers.onToggleCalendar()
+          ui.row({
+            key: keyPrefix + "-due-btn",
+            role: "button",
+            focusable: true,
+            label: (values.dueDate ? formatDate(values.dueDate) : t("dueNotSet")) + " · " + t("calendar"),
+            help: t("calendar"),
+            helpSide: "top",
+            gap: 6,
+            align: "center",
+            px: 10,
+            py: 6,
+            radius: 8,
+            fill: "surface-1",
+            border: calendarOpen ? "border-strong" : "border-weak",
+            borderWidth: 1,
+            hover: "surface-hover",
+            press: "surface-press",
+            ...disabled ? { disabled: true } : {},
+            onPress: view.Handler(async () => {
+              if (!disabled)
+                await handlers.onToggleCalendar();
+            })
+          }, [
+            ui.icon(ICON.calendar, {
+              key: keyPrefix + "-due-icon",
+              size: 15,
+              color: "text-weak"
             }),
             ui.text(values.dueDate ? formatDate(values.dueDate) : t("dueNotSet"), {
               key: keyPrefix + "-due-text",
               size: 12,
-              color: values.dueDate ? "text-strong" : "text-weak",
-              weight: values.dueDate ? "medium" : "regular",
+              color: "text-strong",
+              weight: "medium",
               tabular: true
             })
           ])
@@ -1710,22 +1767,25 @@ var init_default = plugin.defineWindow((ctx) => {
             fire();
           }
         }),
-        ui.row({ key: "create-actions", w: "full", gap: 6, align: "center", wrap: true }, [
-          iconButton(view, "create-submit", {
-            icon: "check",
-            label: t("create"),
-            color: "status-success",
+        ui.row({ key: "create-actions", w: "full", gap: 8, align: "center", wrap: true }, [
+          ui.button({
+            key: "create-submit",
+            text: t("create"),
+            variant: "primary",
+            size: "normal",
             disabled: busy,
-            onPress: async () => {
+            loading: busy,
+            onPress: view.Handler(async () => {
               await createTaskFromDraft();
-            }
+            })
           }),
-          iconButton(view, "create-cancel", {
-            icon: "arrow-left",
-            label: t("cancel"),
-            color: "text-weak",
+          ui.button({
+            key: "create-cancel",
+            text: t("cancel"),
+            variant: "outline",
+            size: "normal",
             disabled: busy,
-            onPress: () => backToBoard()
+            onPress: view.Handler(() => backToBoard())
           })
         ])
       ])
@@ -1794,7 +1854,12 @@ var init_default = plugin.defineWindow((ctx) => {
             color: "text-weaker",
             mono: true
           }),
-          chip(key + "-kind", kindLabel(subtask.kind), subtask.kind === "fix" ? "status-warning" : "text-weak", subtask.kind === "fix" ? "status-warning-bg" : "surface-2")
+          ui.text(kindLabel(subtask.kind), {
+            key: key + "-kind",
+            size: 11,
+            color: kindColor(subtask.kind),
+            weight: "semibold"
+          })
         ]),
         ui.text(subtask.title, {
           key: key + "-title",
@@ -1848,9 +1913,9 @@ var init_default = plugin.defineWindow((ctx) => {
             }
           }),
           iconButton(view, key + "-delete", {
-            icon: "trash",
+            icon: ICON.trash,
             label: t("delete"),
-            color: "status-danger",
+            color: "text-weak",
             disabled: busy,
             size: 28,
             iconSize: 15,
@@ -1900,16 +1965,16 @@ var init_default = plugin.defineWindow((ctx) => {
     ]);
     const headerActions = !editingTask ? ui.row({ key: key + "-head-actions", gap: 6, align: "center" }, [
       iconButton(view, key + "-edit", {
-        icon: "edit",
+        icon: ICON.edit,
         label: t("editTask"),
-        color: "accent",
+        color: "text-base",
         disabled: busy,
         onPress: () => startEditTask()
       }),
       iconButton(view, key + "-delete", {
-        icon: "trash",
+        icon: ICON.trash,
         label: t("delete"),
-        color: "status-danger",
+        color: "text-weak",
         disabled: busy,
         onPress: async () => {
           await deleteCurrentTask();
@@ -1999,22 +2064,25 @@ var init_default = plugin.defineWindow((ctx) => {
             fire();
           }
         }),
-        ui.row({ key: key + "-edit-actions", w: "full", gap: 6, align: "center", wrap: true }, [
-          iconButton(view, key + "-save", {
-            icon: "check",
-            label: t("saveChanges"),
-            color: "status-success",
+        ui.row({ key: key + "-edit-actions", w: "full", gap: 8, align: "center", wrap: true }, [
+          ui.button({
+            key: key + "-save",
+            text: t("saveChanges"),
+            variant: "primary",
+            size: "small",
             disabled: busy,
-            onPress: async () => {
+            loading: busy,
+            onPress: view.Handler(async () => {
               await saveTaskDetails();
-            }
+            })
           }),
-          iconButton(view, key + "-cancel", {
-            icon: "arrow-left",
-            label: t("cancel"),
-            color: "text-weak",
+          ui.button({
+            key: key + "-cancel",
+            text: t("cancel"),
+            variant: "outline",
+            size: "small",
             disabled: busy,
-            onPress: () => cancelEditTask()
+            onPress: view.Handler(() => cancelEditTask())
           })
         ])
       ]));
@@ -2031,21 +2099,23 @@ var init_default = plugin.defineWindow((ctx) => {
               grow: 1,
               minW: 200
             }),
-            iconButton(view, key + "-review-approve", {
-              icon: "circle-check",
-              label: t("approveDone"),
-              color: "status-success",
+            ui.button({
+              key: key + "-review-approve",
+              text: t("approveDone"),
+              variant: "primary",
+              size: "small",
               disabled: busy,
-              onPress: async () => {
+              onPress: view.Handler(async () => {
                 await approveCurrent();
-              }
+              })
             }),
-            iconButton(view, key + "-review-changes", {
-              icon: "refresh",
-              label: t("requestChanges"),
-              color: "status-warning",
+            ui.button({
+              key: key + "-review-changes",
+              text: t("requestChanges"),
+              variant: "outline",
+              size: "small",
               disabled: busy,
-              onPress: () => openFixesComposer()
+              onPress: view.Handler(() => openFixesComposer())
             })
           ])
         ];
@@ -2065,25 +2135,27 @@ var init_default = plugin.defineWindow((ctx) => {
               minH: 74,
               w: "full"
             }),
-            ui.row({ key: key + "-fixes-actions", w: "full", gap: 6, align: "center", wrap: true }, [
-              iconButton(view, key + "-fixes-send", {
-                icon: "check",
-                label: t("sendFixes"),
-                color: "status-success",
+            ui.row({ key: key + "-fixes-actions", w: "full", gap: 8, align: "center", wrap: true }, [
+              ui.button({
+                key: key + "-fixes-send",
+                text: t("sendFixes"),
+                variant: "primary",
+                size: "small",
                 disabled: busy,
-                onPress: async () => {
+                onPress: view.Handler(async () => {
                   await sendFixes();
-                }
+                })
               }),
-              iconButton(view, key + "-fixes-cancel", {
-                icon: "arrow-left",
-                label: t("cancel"),
-                color: "text-weak",
+              ui.button({
+                key: key + "-fixes-cancel",
+                text: t("cancel"),
+                variant: "outline",
+                size: "small",
                 disabled: busy,
-                onPress: () => {
+                onPress: view.Handler(() => {
                   showFixes = false;
                   fire();
-                }
+                })
               })
             ])
           ]));
@@ -2154,24 +2226,41 @@ var init_default = plugin.defineWindow((ctx) => {
             await addSubtaskFromEditor();
           })
         }),
-        iconButton(view, key + "-subtasks-add-btn", {
-          icon: "plus",
-          label: t("add"),
-          color: "status-success",
+        ui.button({
+          key: key + "-subtasks-add-btn",
+          text: t("add"),
+          variant: "outline",
+          size: "small",
           disabled: busy,
-          onPress: async () => {
+          onPress: view.Handler(async () => {
             await addSubtaskFromEditor();
-          }
+          })
         })
       ]),
       ui.col({ key: key + "-subtasks-kind-col", gap: 6, w: "full" }, [
         fieldLabel(key + "-subtasks-kind-label", t("fieldKind")),
-        iconChoices(view, key + "-subtasks-kind", kindItems(), newSubtaskKind, busy, (value) => {
-          if (value === "task" || value === "fix") {
-            newSubtaskKind = value;
-            fire();
-          }
-        })
+        ui.row({ key: key + "-subtasks-kind", gap: 6, align: "center", wrap: true }, [
+          textChoiceButton(view, key + "-subtasks-kind-task", {
+            label: kindLabel("task"),
+            color: kindColor("task"),
+            selected: newSubtaskKind === "task",
+            disabled: busy,
+            onPress: () => {
+              newSubtaskKind = "task";
+              fire();
+            }
+          }),
+          textChoiceButton(view, key + "-subtasks-kind-fix", {
+            label: kindLabel("fix"),
+            color: kindColor("fix"),
+            selected: newSubtaskKind === "fix",
+            disabled: busy,
+            onPress: () => {
+              newSubtaskKind = "fix";
+              fire();
+            }
+          })
+        ])
       ]),
       ...subtaskRows,
       subtaskRows.length === 0 ? ui.text(t("noSubtasks"), { key: key + "-subtasks-empty", size: 12, color: "text-weak" }) : null
