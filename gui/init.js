@@ -1863,7 +1863,7 @@ var init_default = plugin.defineWindow((ctx) => {
         }),
         ui.text(open ? "▾" : "▸", {
           key: key + "-arrow",
-          size: 12,
+          size: 17,
           color: "text-weak"
         })
       ]),
