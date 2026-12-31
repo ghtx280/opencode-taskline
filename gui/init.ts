@@ -227,6 +227,18 @@ function dueChipStyle(
   return { label: t("dueShort", { date: formatDate(dueDate) }), color: "text-weak", fill: "surface-1" }
 }
 
+function nextSubtaskStatus(status: SubtaskStatus): SubtaskStatus {
+  if (status === "backlog") return "in_progress"
+  if (status === "in_progress") return "done"
+  return "backlog"
+}
+
+function subtaskStatusStyle(status: SubtaskStatus): { color: SemanticToken; fill: SemanticToken } {
+  if (status === "in_progress") return { color: "status-info", fill: "status-info-bg" }
+  if (status === "done") return { color: "status-success", fill: "status-success-bg" }
+  return { color: "text-weak", fill: "surface-1" }
+}
+
 function statusDotColor(status: Status): SemanticToken {
   if (status === "in_progress") return "status-info"
   if (status === "review") return "status-warning"
@@ -1852,62 +1864,55 @@ export default plugin.defineWindow((ctx) => {
             selectable: true,
           }),
         ]),
-        ui.col({ key: key + "-buttons", gap: 4, shrink: true }, [
-          ui.row({ key: key + "-buttons-r1", gap: 4, align: "center" }, [
-            ui.button({
-              key: key + "-status-backlog",
-              text: subtaskStatusLabel("backlog"),
-              help: t("help.subtaskTodo"),
-              helpSide: "top",
-              variant: subtask.status === "backlog" ? "primary" : "outline",
-              size: "small",
-              pressed: subtask.status === "backlog",
-              disabled: busy,
-              onPress: view.Handler(async () => {
-                if (subtask.status !== "backlog") await changeSubtaskStatus(subtask.id, "backlog")
-              }),
-            }),
-            ui.button({
-              key: key + "-status-in_progress",
-              text: subtaskStatusLabel("in_progress"),
-              help: t("help.subtaskInProgress"),
-              helpSide: "top",
-              variant: subtask.status === "in_progress" ? "primary" : "outline",
-              size: "small",
-              pressed: subtask.status === "in_progress",
-              disabled: busy,
-              onPress: view.Handler(async () => {
-                if (subtask.status !== "in_progress") await changeSubtaskStatus(subtask.id, "in_progress")
-              }),
-            }),
-          ]),
-          ui.row({ key: key + "-buttons-r2", gap: 4, align: "center" }, [
-            ui.button({
-              key: key + "-status-done",
-              text: subtaskStatusLabel("done"),
-              help: t("help.subtaskDone"),
-              helpSide: "top",
-              variant: subtask.status === "done" ? "primary" : "outline",
-              size: "small",
-              pressed: subtask.status === "done",
-              disabled: busy,
-              onPress: view.Handler(async () => {
-                if (subtask.status !== "done") await changeSubtaskStatus(subtask.id, "done")
-              }),
-            }),
-            iconButton(view, key + "-delete", {
-              icon: ICON.trash,
-              label: t("help.deleteSubtask"),
-              help: t("help.deleteSubtask"),
-              color: "status-danger",
-              disabled: busy,
-              size: 28,
-              iconSize: 15,
-              onPress: async () => {
-                await deleteSubtaskAction(subtask.id)
+        ui.row({ key: key + "-buttons", gap: 6, align: "center", shrink: true }, [
+          (() => {
+            const style = subtaskStatusStyle(subtask.status)
+            const next = nextSubtaskStatus(subtask.status)
+            return ui.row(
+              {
+                key: key + "-status-toggle",
+                role: "button",
+                focusable: true,
+                label: subtaskStatusLabel(subtask.status),
+                help: t(("help.subtaskCycle." + subtask.status) as MessageKey),
+                helpSide: "top",
+                gap: 4,
+                align: "center",
+                px: 10,
+                py: 5,
+                radius: 8,
+                border: style.color,
+                borderWidth: 1,
+                fill: style.fill,
+                hover: "surface-hover",
+                press: "surface-press",
+                ...(busy ? { disabled: true } : {}),
+                onPress: view.Handler(async () => {
+                  if (!busy) await changeSubtaskStatus(subtask.id, next)
+                }),
               },
-            }),
-          ]),
+              [
+                ui.text(subtaskStatusLabel(subtask.status), {
+                  key: key + "-status-toggle-t",
+                  size: 12,
+                  color: style.color,
+                  weight: "semibold",
+                }),
+              ],
+            )
+          })(),
+          iconButton(view, key + "-delete", {
+            icon: ICON.trash,
+            label: t("help.deleteSubtask"),
+            help: t("help.deleteSubtask"),
+            color: "status-danger",
+            disabled: busy,
+            size: 28,
+            iconSize: 15,
+            onPress: async () => {
+              await deleteSubtaskAction(subtask.id)
+            },
+          }),
         ]),
       ],
     )

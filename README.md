@@ -22,7 +22,7 @@ A project-scoped task board for **OpenCode Desktop** with a built-in agent workf
   - Subtasks and review **fixes** (separate kinds, each with statuses `To do` / `In progress` / `Done`).
 - **Calm, readable UI with a few accents**: status and priority choices are text buttons; only obvious actions use icons (edit pencil, red delete trash, calendar, calendar arrows, plus on Create/Add). Accent colors: **Urgent** is orange, **High** is red, today's due date is orange, **In progress** cards have a blue outline, project **In progress** badges are blue, and board status dots are gray (Backlog) / blue (In progress) / yellow (In review) / red (Needs rework) / green (Done). Everything else stays neutral.
 - **Read-only task view**: opening a task shows the title on top and the description below (no fields or labels). Editing starts only after pressing the **edit** icon button; **Create / Save / Cancel** are plain light/outline text buttons.
-- **Subtask cards**: a two-block row — left: ID + kind text on top and task text below; right: a 2×2 grid of status text buttons + a trash icon for delete.
+- **Subtask cards**: a two-block row — left: ID + kind text on top and task text below; right: two buttons — a **status toggle** that cycles `To do → In progress → Done → To do` on click (gray → blue → green) and a red trash icon for delete.
 - **Board ordering**: priority first (`Urgent > High > Medium > Low`), then due date (earliest first, no due last), then manual order. The same ordering is used in the list, for the agent and for `todo_next`.
 
 ## Review / rework workflow
