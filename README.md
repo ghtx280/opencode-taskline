@@ -1,5 +1,7 @@
 # Taskline — sidebar tasks & todo board for OpenCode
 
+[![npm version](https://img.shields.io/npm/v/opencode-taskline.svg)](https://www.npmjs.com/package/opencode-taskline)
+
 A **sidebar tasks & todo board** for **OpenCode Desktop** with a built-in agent workflow: priorities, due dates, subtasks, review/rework fixes and explicit user approval.
 
 - **Plugin name:** Taskline
@@ -69,7 +71,7 @@ You don't need to name a task ID in chat: ask "do the next task from the task li
 
 ## Install
 
-From npm (once published):
+From npm ([opencode-taskline](https://www.npmjs.com/package/opencode-taskline)):
 
 ```sh
 opencode plugin add opencode-taskline
