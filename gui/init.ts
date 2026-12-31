@@ -893,6 +893,21 @@ export default plugin.defineWindow((ctx) => {
   async function deleteSubtaskAction(subtaskId: string): Promise<void> {
     const task = selectedTask()
     if (!task) return
+    const subtask = task.subtasks.find((item) => item.id === subtaskId)
+    if (!subtask) return
+    let confirmed = false
+    try {
+      confirmed = await Dialog.ConfirmAsync({
+        title: t("deleteSubtaskTitle"),
+        body: t("deleteSubtaskBody", { id: subtask.id, title: subtask.title }),
+        confirmLabel: t("delete"),
+        cancelLabel: t("cancel"),
+        destructive: true,
+      })
+    } catch {
+      confirmed = false
+    }
+    if (!confirmed) return
     await applyMutation("deleteSubtask", { taskId: task.id, subtaskId })
   }
 

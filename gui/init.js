@@ -52,6 +52,8 @@ var en = {
   delete: "Delete",
   deleteTaskTitle: "Delete task?",
   deleteTaskBody: "Task {id} will be deleted together with its subtasks.",
+  deleteSubtaskTitle: "Delete subtask?",
+  deleteSubtaskBody: 'Subtask {id} "{title}" will be deleted.',
   loading: "Loading…",
   loadingProjects: "Loading projects…",
   loadingBoard: "Loading tasks…",
@@ -968,6 +970,23 @@ var init_default = plugin.defineWindow((ctx) => {
   async function deleteSubtaskAction(subtaskId) {
     const task2 = selectedTask();
     if (!task2)
+      return;
+    const subtask = task2.subtasks.find((item) => item.id === subtaskId);
+    if (!subtask)
+      return;
+    let confirmed = false;
+    try {
+      confirmed = await Dialog.ConfirmAsync({
+        title: t("deleteSubtaskTitle"),
+        body: t("deleteSubtaskBody", { id: subtask.id, title: subtask.title }),
+        confirmLabel: t("delete"),
+        cancelLabel: t("cancel"),
+        destructive: true
+      });
+    } catch {
+      confirmed = false;
+    }
+    if (!confirmed)
       return;
     await applyMutation("deleteSubtask", { taskId: task2.id, subtaskId });
   }

@@ -19,6 +19,8 @@ export const en = {
   delete: "Delete",
   deleteTaskTitle: "Delete task?",
   deleteTaskBody: "Task {id} will be deleted together with its subtasks.",
+  deleteSubtaskTitle: "Delete subtask?",
+  deleteSubtaskBody: "Subtask {id} \"{title}\" will be deleted.",
   loading: "Loading…",
   loadingProjects: "Loading projects…",
   loadingBoard: "Loading tasks…",
