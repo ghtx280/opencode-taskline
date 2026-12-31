@@ -285,6 +285,8 @@ export default plugin.defineWindow((ctx) => {
   let taskError = ""
   let doneOpen = false
   let showFixes = false
+  let subtasksOpen = false
+  let activityOpen = false
   let createStatus: Status = "backlog"
   let createPriority: Priority = "medium"
   let createDueDate = todayStr()
@@ -732,6 +734,8 @@ export default plugin.defineWindow((ctx) => {
     screen = "task"
     taskError = ""
     showFixes = false
+    subtasksOpen = task.subtasks.length > 0
+    activityOpen = false
     editingTask = false
     taskCalendarOpen = false
     taskCalMonth = monthKeyFromDate(task.dueDate ?? todayStr())
@@ -1933,6 +1937,56 @@ export default plugin.defineWindow((ctx) => {
     )
   }
 
+  function sectionToggleHeader(
+    view: View,
+    key: string,
+    title: string,
+    countText: string | null,
+    open: boolean,
+    onToggle: () => void,
+  ): UiNode {
+    return ui.row(
+      {
+        key,
+        w: "full",
+        gap: 8,
+        align: "center",
+        pad: open ? 0 : 4,
+        radius: 8,
+        cursor: "pointer",
+        hover: "surface-hover",
+        press: "surface-press",
+        focusable: true,
+        role: "button",
+        label: title + (countText ? " " + countText : ""),
+        onPress: view.Handler(() => onToggle()),
+      },
+      [
+        ui.row({ key: key + "-label", gap: 4, align: "center", grow: 1, minW: 0 }, [
+          ui.text(title, {
+            key: key + "-title",
+            size: 13,
+            weight: "semibold",
+            color: "text-strong",
+          }),
+          ui.text(open ? "▾" : "▸", {
+            key: key + "-arrow",
+            size: 12,
+            color: "text-weak",
+          }),
+        ]),
+        countText
+          ? ui.text(countText, {
+              key: key + "-count",
+              size: 11,
+              color: "text-weak",
+              tabular: true,
+            })
+          : null,
+      ],
+    )
+  }
+
   function renderDescriptionLines(key: string, text: string): UiNode {
     const lines = text.split(/\r?\n/)
     return ui.col(
@@ -2248,111 +2302,24 @@ export default plugin.defineWindow((ctx) => {
     }
 
     const subtaskRows = task.subtasks.map((subtask) => renderSubtaskRow(view, task, subtask))
-    children.push(
-      ui.col(
-        {
-          key: key + "-subtasks",
-          w: "full",
-          gap: 10,
-          fill: "surface-2",
-          border: "border-weak",
-          borderWidth: 1,
-          radius: 12,
-          pad: 14,
-        },
-        [
-          ui.row({ key: key + "-subtasks-head", w: "full", gap: 8, align: "center", wrap: true }, [
-            ui.text(t("subtasksTitle"), {
-              key: key + "-subtasks-title",
-              size: 13,
-              weight: "semibold",
-              color: "text-strong",
-              grow: 1,
-            }),
-            total > 0
-              ? ui.text(String(done) + "/" + String(total), {
-                  key: key + "-subtasks-count",
-                  size: 11,
-                  color: "text-weak",
-                  tabular: true,
-                })
-              : null,
-          ]),
-          ui.row({ key: key + "-subtasks-add", w: "full", gap: 6, align: "center", wrap: true }, [
-            ui.field({
-              key: key + "-subtasks-field",
-              editor: newSubtaskEditor,
-              placeholder: t("addSubtaskPlaceholder"),
-              size: "normal",
-              grow: 1,
-              minW: 200,
-              onSubmit: view.Handler(async () => {
-                await addSubtaskFromEditor()
-              }),
-            }),
-            ui.button({
-              key: key + "-subtasks-add-btn",
-              text: t("add"),
-              icon: ICON.plus,
-              help: t("help.addSubtask"),
-              helpSide: "top",
-              variant: "outline",
-              size: "small",
-              disabled: busy,
-              onPress: view.Handler(async () => {
-                await addSubtaskFromEditor()
-              }),
-            }),
-          ]),
-          ui.row({ key: key + "-subtasks-kind-row", gap: 8, w: "full", align: "center", wrap: true }, [
-            fieldLabel(key + "-subtasks-kind-label", t("fieldKind")),
-            textOptionButtons(view, key + "-subtasks-kind", kindOptions(), newSubtaskKind, busy, (value) => {
-              if (value === "task" || value === "fix") {
-                newSubtaskKind = value
-                fire()
-              }
-            }),
-          ]),
-          ...subtaskRows,
-          subtaskRows.length === 0
-            ? ui.text(t("noSubtasks"), { key: key + "-subtasks-empty", size: 12, color: "text-weak" })
-            : null,
-        ],
-      ),
+    const subtasksHeader = sectionToggleHeader(
+      view,
+      key + "-subtasks-head",
+      t("subtasksTitle"),
+      total > 0 ? String(done) + "/" + String(total) : null,
+      subtasksOpen,
+      () => {
+        subtasksOpen = !subtasksOpen
+        fire()
+      },
     )
-
-    const recentActivity = task.activity.slice(-10).reverse()
-    if (recentActivity.length > 0) {
-      const activityRows = recentActivity.map((entry, index) =>
-        ui.row({ key: key + "-act-" + String(index), w: "full", gap: 8, align: "start" }, [
-          ui.text(formatActivityTime(entry.at), {
-            key: key + "-act-" + String(index) + "-time",
-            size: 11,
-            color: "text-weaker",
-            mono: true,
-            minW: 78,
-          }),
-          ui.text(t(("actor." + entry.actor) as MessageKey), {
-            key: key + "-act-" + String(index) + "-actor",
-            size: 11,
-            color: "text-weak",
-            minW: 52,
-          }),
-          ui.text(activityText(entry), {
-            key: key + "-act-" + String(index) + "-text",
-            size: 12,
-            color: "text-base",
-            wrap: true,
-            grow: 1,
-          }),
-        ]),
-      )
+    if (subtasksOpen) {
       children.push(
         ui.col(
           {
-            key: key + "-activity",
+            key: key + "-subtasks",
             w: "full",
-            gap: 8,
+            gap: 10,
             fill: "surface-2",
             border: "border-weak",
             borderWidth: 1,
@@ -2360,16 +2327,109 @@ export default plugin.defineWindow((ctx) => {
             pad: 14,
           },
           [
-            ui.text(t("activityTitle"), {
-              key: key + "-activity-title",
-              size: 13,
-              weight: "semibold",
-              color: "text-strong",
-            }),
-            ...activityRows,
+            subtasksHeader,
+            ui.row({ key: key + "-subtasks-add", w: "full", gap: 6, align: "center", wrap: true }, [
+              ui.field({
+                key: key + "-subtasks-field",
+                editor: newSubtaskEditor,
+                placeholder: t("addSubtaskPlaceholder"),
+                size: "normal",
+                grow: 1,
+                minW: 200,
+                onSubmit: view.Handler(async () => {
+                  await addSubtaskFromEditor()
+                }),
+              }),
+              ui.button({
+                key: key + "-subtasks-add-btn",
+                text: t("add"),
+                icon: ICON.plus,
+                help: t("help.addSubtask"),
+                helpSide: "top",
+                variant: "outline",
+                size: "small",
+                disabled: busy,
+                onPress: view.Handler(async () => {
+                  await addSubtaskFromEditor()
+                }),
+              }),
+            ]),
+            ui.row({ key: key + "-subtasks-kind-row", gap: 8, w: "full", align: "center", wrap: true }, [
+              fieldLabel(key + "-subtasks-kind-label", t("fieldKind")),
+              textOptionButtons(view, key + "-subtasks-kind", kindOptions(), newSubtaskKind, busy, (value) => {
+                if (value === "task" || value === "fix") {
+                  newSubtaskKind = value
+                  fire()
+                }
+              }),
+            ]),
+            ...subtaskRows,
+            subtaskRows.length === 0
+              ? ui.text(t("noSubtasks"), { key: key + "-subtasks-empty", size: 12, color: "text-weak" })
+              : null,
           ],
         ),
       )
+    } else {
+      children.push(subtasksHeader)
+    }
+
+    const recentActivity = task.activity.slice(-10).reverse()
+    if (recentActivity.length > 0) {
+      const activityHeader = sectionToggleHeader(
+        view,
+        key + "-activity-head",
+        t("activityTitle"),
+        null,
+        activityOpen,
+        () => {
+          activityOpen = !activityOpen
+          fire()
+        },
+      )
+      if (activityOpen) {
+        const activityRows = recentActivity.map((entry, index) =>
+          ui.row({ key: key + "-act-" + String(index), w: "full", gap: 8, align: "start" }, [
+            ui.text(formatActivityTime(entry.at), {
+              key: key + "-act-" + String(index) + "-time",
+              size: 11,
+              color: "text-weaker",
+              mono: true,
+              minW: 78,
+            }),
+            ui.text(t(("actor." + entry.actor) as MessageKey), {
+              key: key + "-act-" + String(index) + "-actor",
+              size: 11,
+              color: "text-weak",
+              minW: 52,
+            }),
+            ui.text(activityText(entry), {
+              key: key + "-act-" + String(index) + "-text",
+              size: 12,
+              color: "text-base",
+              wrap: true,
+              grow: 1,
+            }),
+          ]),
+        )
+        children.push(
+          ui.col(
+            {
+              key: key + "-activity",
+              w: "full",
+              gap: 8,
+              fill: "surface-2",
+              border: "border-weak",
+              borderWidth: 1,
+              radius: 12,
+              pad: 14,
+            },
+            [activityHeader, ...activityRows],
+          ),
+        )
+      } else {
+        children.push(activityHeader)
+      }
     }
 
     return ui.col({ key: "task-root", w: "full", gap: 12 }, children)
