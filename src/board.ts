@@ -466,6 +466,9 @@ export function createTask(board: Board, input: CreateTaskInput, actor: Actor, n
   const priority: Priority = input.priority === undefined || input.priority === null ? "medium" : requirePriority(input.priority)
   const dueDate = input.dueDate === undefined ? localDateString(now) : normalizeDueDate(input.dueDate)
   const status: Status = input.status === undefined || input.status === null ? "backlog" : requireStatus(input.status)
+  if (status !== "backlog" && status !== "in_progress") {
+    throw new TodoError("New tasks can only start in backlog or in_progress.")
+  }
   const id = String(board.nextTaskNumber)
   board.nextTaskNumber += 1
   const task: Task = {
@@ -478,8 +481,8 @@ export function createTask(board: Board, input: CreateTaskInput, actor: Actor, n
     createdAt: now,
     updatedAt: now,
     startedAt: status === "in_progress" ? now : null,
-    submittedAt: status === "review" ? now : null,
-    completedAt: status === "done" ? now : null,
+    submittedAt: null,
+    completedAt: null,
     order: nextOrder(board),
     nextSubtaskNumber: 1,
     subtasks: [],

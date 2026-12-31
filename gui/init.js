@@ -281,6 +281,9 @@ function mainStatusOptions() {
 function priorityOptions() {
   return PRIORITIES.map((value) => ({ value, label: priorityLabel(value) }));
 }
+function createStatusOptions() {
+  return mainStatusOptions().filter((option) => option.value === "backlog" || option.value === "in_progress");
+}
 function kindOptions() {
   return [
     { value: "task", label: kindLabel("task") },
@@ -1126,12 +1129,12 @@ var init_default = plugin.defineWindow((ctx) => {
       ...rows
     ]);
   }
-  function renderTaskControls(view, keyPrefix, values, disabled, calendarOpen, calendarMonth, handlers) {
+  function renderTaskControls(view, keyPrefix, values, disabled, calendarOpen, calendarMonth, handlers, statusOptions = mainStatusOptions()) {
     return ui.col({ key: keyPrefix + "-wrap", gap: 12, w: "full" }, [
       ui.row({ key: keyPrefix + "-row", gap: 18, align: "start", wrap: true, w: "full" }, [
         ui.col({ key: keyPrefix + "-status-group", gap: 6, align: "start" }, [
           fieldLabel(keyPrefix + "-status-label", t("fieldStatus")),
-          textOptionButtons(view, keyPrefix + "-status", mainStatusOptions(), values.status, disabled, (value) => handlers.onStatus(value))
+          textOptionButtons(view, keyPrefix + "-status", statusOptions, values.status, disabled, (value) => handlers.onStatus(value))
         ]),
         ui.col({ key: keyPrefix + "-priority-group", gap: 6, align: "start" }, [
           fieldLabel(keyPrefix + "-priority-label", t("fieldPriority")),
@@ -1554,7 +1557,7 @@ var init_default = plugin.defineWindow((ctx) => {
             createCalMonth = monthKey;
             fire();
           }
-        }),
+        }, createStatusOptions()),
         ui.row({ key: "create-actions", w: "full", gap: 8, align: "center", wrap: true }, [
           ui.button({
             key: "create-submit",

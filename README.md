@@ -16,7 +16,7 @@ A project-scoped task board for **OpenCode Desktop** with a built-in agent workf
 - **Local numeric IDs**: task IDs are `1`, `2`, … inside each project (every project starts at 1); subtask IDs are `1.1`, `1.2`, … Older `T-1` IDs are migrated automatically and still accepted as tool input.
 - **Task fields**:
   - **Description is required, title is optional** — the minimum to create a task is just the description. When the title is empty, the first line of the description is used as the heading.
-  - **Status** (text buttons): `Backlog`, `In progress`, `In review`, `Needs rework`, `Done`.
+  - **Status** (text buttons): `Backlog`, `In progress`, `In review`, `Needs rework`, `Done`. During creation only `Backlog` (default) and `In progress` are offered; `In review`, `Needs rework` and `Done` are set later in the task editor or by the agent.
   - **Priority** (text buttons): `Urgent`, `High`, `Medium`, `Low`.
   - **Due date**: chosen only via the **date + calendar icon button** and an inline button calendar with month navigation. New tasks default to **today**; today's cell is highlighted in the calendar. Overdue tasks are marked in the list.
   - Subtasks and review **fixes** (separate kinds, each with statuses `To do` / `In progress` / `Done`).
@@ -45,7 +45,7 @@ The server part registers 12 tools in the `todo` namespace (shown in OpenCode as
 | `todo_list` | List project tasks in priority/due order (optionally include done). |
 | `todo_next` | Pick the next task: continue an `in_progress` task, otherwise the highest-priority / earliest-due backlog or rework task; for rework with open fixes, returns the next fix. |
 | `todo_get` | Show one task with description, subtasks/fixes and recent activity. |
-| `todo_create` | Create a task in the current project from chat. `description` is required; `title` and `status` are optional; due date defaults to today when omitted. |
+| `todo_create` | Create a task in the current project from chat. `description` is required; `title` is optional; `status` is `backlog` (default) or `in_progress`; due date defaults to today when omitted. |
 | `todo_update` | Edit title/description/priority/due date or manually override status (empty description and status `done` are refused). |
 | `todo_start` | Claim a backlog/rework task and move it to `in_progress`. |
 | `todo_submit` | Move an in-progress task with no open subtasks into `review`. |
@@ -83,7 +83,7 @@ On first run OpenCode Desktop asks to enable **Tasks** (it needs the `server-rpc
 ## Usage
 
 - **Sidebar → Tasks** or **`/tasks`** opens the modal.
-- **New task**: title (optional), description (required), status and priority as text buttons, due date via the date + calendar button (defaults to today). Creating a task with only the description works.
+- **New task**: title (optional), description (required), status as `Backlog` / `In progress`, priority as text buttons, due date via the date + calendar button (defaults to today). Creating a task with only the description works.
 - **Open a task**: read-only view with title above and description below. Press the **edit** icon to open the form; save/cancel are plain text buttons.
 - **Subtasks & fixes**: add with the input + Add button, pick the kind as text buttons, change status with the text buttons on each subtask card.
 - **Review**: **✓ Looks good — Done** or **Request changes** with one fix per line.

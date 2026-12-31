@@ -37,7 +37,7 @@ export const TodoRpc = Rpc.define({
           description: { type: "string" },
           priority: { type: "string", enum: ["urgent", "high", "medium", "low"] },
           dueDate: { type: "string" },
-          status: { type: "string", enum: ["backlog", "in_progress", "review", "rework", "done"] },
+          status: { type: "string", enum: ["backlog", "in_progress"] },
           ...projectMetaProps,
         },
         required: ["projectId", "description"],

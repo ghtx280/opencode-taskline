@@ -282,7 +282,7 @@ export default Plugin.define({
       editor.add({
         name: "create",
         description:
-          "Create a new todo task in the current project. Only use when the user asks to add a task from chat. description is required; title is optional (leave empty when the user's text is enough as the description). Priority defaults to medium, status defaults to backlog; dueDate is YYYY-MM-DD, empty for none, or omitted to default to today.",
+          "Create a new todo task in the current project. Only use when the user asks to add a task from chat. description is required; title is optional (leave empty when the user's text is enough as the description). Priority defaults to medium; status is backlog (default) or in_progress; dueDate is YYYY-MM-DD, empty for none, or omitted to default to today.",
         input: {
           type: "object",
           properties: {
@@ -290,7 +290,7 @@ export default Plugin.define({
             description: { type: "string", description: "Required task description: what needs to be done." },
             priority: { type: "string", enum: ["urgent", "high", "medium", "low"] },
             dueDate: { type: "string", description: "Due date YYYY-MM-DD; empty string for none; omit to default to today." },
-            status: { type: "string", enum: ["backlog", "in_progress", "review", "rework", "done"] },
+            status: { type: "string", enum: ["backlog", "in_progress"], description: "New tasks can start in backlog (default) or in_progress." },
           },
           required: ["description"],
           additionalProperties: false,

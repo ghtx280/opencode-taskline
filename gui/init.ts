@@ -184,6 +184,10 @@ function priorityOptions(): { value: string; label: string }[] {
   return PRIORITIES.map((value) => ({ value, label: priorityLabel(value) }))
 }
 
+function createStatusOptions(): { value: string; label: string }[] {
+  return mainStatusOptions().filter((option) => option.value === "backlog" || option.value === "in_progress")
+}
+
 function kindOptions(): { value: string; label: string }[] {
   return [
     { value: "task", label: kindLabel("task") },
@@ -1147,12 +1151,13 @@ export default plugin.defineWindow((ctx) => {
       onToggleCalendar: () => void
       onCalendarMonth: (monthKey: string) => void
     },
+    statusOptions: { value: string; label: string }[] = mainStatusOptions(),
   ): UiNode {
     return ui.col({ key: keyPrefix + "-wrap", gap: 12, w: "full" }, [
       ui.row({ key: keyPrefix + "-row", gap: 18, align: "start", wrap: true, w: "full" }, [
         ui.col({ key: keyPrefix + "-status-group", gap: 6, align: "start" }, [
           fieldLabel(keyPrefix + "-status-label", t("fieldStatus")),
-          textOptionButtons(view, keyPrefix + "-status", mainStatusOptions(), values.status, disabled, (value) =>
+          textOptionButtons(view, keyPrefix + "-status", statusOptions, values.status, disabled, (value) =>
             handlers.onStatus(value as Status),
           ),
         ]),
@@ -1640,6 +1645,7 @@ export default plugin.defineWindow((ctx) => {
                 fire()
               },
             },
+            createStatusOptions(),
           ),
           ui.row({ key: "create-actions", w: "full", gap: 8, align: "center", wrap: true }, [
             ui.button({
