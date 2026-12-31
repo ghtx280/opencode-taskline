@@ -1,0 +1,8 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "opencode-todo-flow"
+name = "Todo Flow"
+version = "0.1.0"
+contract = "1.22"
+entry = "init.js"
+description = "Linear-style project todo board: priorities, due dates, subtasks, review and rework flow"
+capabilities = ["server-rpc"]
