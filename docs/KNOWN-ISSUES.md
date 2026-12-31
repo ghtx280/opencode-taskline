@@ -6,7 +6,7 @@
 
 **Known upstream issue:** [anomalyco/opencode#74815 — desktop: plugin dialog text fields never take focus or clicks (2.6.6)](https://github.com/anomalyco/opencode/issues/74815) (closed; root cause diagnosed in the comments).
 
-**Cause:** wrapping `ui.field` in a `view.Memo(...)` whose version key does not include the editor's `editor.Version()`. On the commit where focus moves into the field, the memo hits its cached snapshot and drops the editor dependency; Rune then considers the field unfocusable (and on later renders the cached text/focus snapshot is stale).
+**Cause:** wrapping `ui.field` in a `view.Memo(...)` whose version key does not include the editor's `editor.Version()`. On the commit where focus moves into the field, the memo hits its cached snapshot and drops the editor dependency; the host then considers the field unfocusable (and on later renders the cached text/focus snapshot is stale).
 
 **Rule for this plugin (and any other GUI plugin):**
 

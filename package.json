@@ -21,8 +21,7 @@
     "kanban",
     "backlog",
     "review",
-    "ai-agent",
-    "rune"
+    "ai-agent"
   ],
   "exports": {
     ".": "./src/index.ts",

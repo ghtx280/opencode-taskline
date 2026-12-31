@@ -9,7 +9,7 @@ A **sidebar tasks & todo board** for **OpenCode Desktop** with a built-in agent 
 
 ## Features
 
-- **Taskline item in the sidebar**, right under Memory, with a **live badge** showing the number of backlog tasks (not taken into work yet). For an open session it counts the current project's backlog; on Home it sums the backlog across all projects. Updates in real time when you or the agent add, move or delete tasks. Click the item or run **`/tasks`** to open the modal.
+- **Taskline item in the sidebar** with a **live badge** showing the number of backlog tasks (not taken into work yet). For an open session it counts the current project's backlog; on Home it sums the backlog across all projects. Updates in real time when you or the agent add, move or delete tasks. Click the item or run **`/tasks`** to open the modal.
 - **Projects are first-class**: every task belongs to an OpenCode project.
   - With an open session, the modal opens that session's project board immediately.
   - On Home (no session), or via **← Projects**, you get a project picker with task counters.
@@ -78,7 +78,7 @@ From a local checkout — add the path to the global `opencode.json` (so Desktop
 }
 ```
 
-On first run OpenCode Desktop asks to enable **Taskline** (it needs the `server-rpc` capability). After that **Taskline** appears in the sidebar under **Memory**.
+On first run OpenCode Desktop asks to enable **Taskline** (it needs the `server-rpc` capability). After that **Taskline** appears in the sidebar.
 
 ## Usage
 
