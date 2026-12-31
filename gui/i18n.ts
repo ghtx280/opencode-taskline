@@ -1,121 +1,4 @@
-export type Language = "uk" | "en"
-
-const uk = {
-  sidebarLabel: "Tasks",
-  dialogTitle: "Tasks",
-  dialogDescription: "Задачі проєкту: пріоритети, дедлайни, підзадачі й перевірка",
-  commandTitle: "Tasks: відкрити дошку задач",
-  commandDescription: "Керувати задачами проєкту: статуси, пріоритети, дедлайни, підзадачі",
-  commandGroup: "Плагіни",
-  close: "Закрити",
-  backToProjects: "← Проєкти",
-  backToBoard: "← До дошки",
-  refresh: "Оновити",
-  retry: "Спробувати ще",
-  cancel: "Скасувати",
-  save: "Зберегти",
-  saveChanges: "Зберегти зміни",
-  create: "Створити",
-  newTask: "Нова задача",
-  add: "Додати",
-  delete: "Видалити",
-  deleteTaskTitle: "Видалити задачу?",
-  deleteTaskBody: "Задачу {id} буде видалено разом із підзадачами.",
-  loading: "Завантаження…",
-  loadingProjects: "Завантажую проєкти…",
-  loadingBoard: "Завантажую задачі…",
-  serverUnavailable: "Сервер OpenCode недоступний",
-  unknownError: "Невідома помилка",
-  projectsTitle: "Проєкти",
-  projectsCount: "Проєктів: {count}",
-  chooseProject: "Обери проєкт, щоб відкрити його дошку задач.",
-  noProjects: "Немає проєктів OpenCode",
-  noProjectsHint: "Додай проєкт у OpenCode — і його задачі з'являться тут.",
-  noTasks: "Задач ще немає",
-  noTasksHint: "Створи першу задачу для цього проєкту.",
-  noSearchResults: "Нічого не знайдено",
-  searchPlaceholder: "Пошук задач…",
-  noSubtasks: "Підзадач і правок ще немає.",
-  "status.backlog": "Беклог",
-  "status.in_progress": "В роботі",
-  "status.review": "На перевірці",
-  "status.rework": "На доопрацюванні",
-  "status.done": "Готово",
-  "priority.urgent": "Urgent",
-  "priority.high": "Високий",
-  "priority.medium": "Середній",
-  "priority.low": "Низький",
-  "subtaskStatus.backlog": "До виконання",
-  "subtaskStatus.in_progress": "В роботі",
-  "subtaskStatus.done": "Готово",
-  "kind.task": "підзадача",
-  "kind.fix": "правка",
-  fieldTitle: "Назва",
-  fieldTitleOptional: "Назва (необов'язково)",
-  fieldDescriptionRequired: "Опис (обов'язково)",
-  descriptionRequired: "Опиши задачу — опис обов'язковий.",
-  calendar: "Календар",
-  editTask: "Редагувати задачу",
-  dueNotSet: "Не встановлено",
-  prevMonth: "Попередній місяць",
-  nextMonth: "Наступний місяць",
-  untitled: "Без назви",
-  fieldDescription: "Опис",
-  fieldStatus: "Статус",
-  fieldPriority: "Пріоритет",
-  fieldKind: "Тип",
-  fieldDue: "Дедлайн",
-  duePlaceholder: "РРРР-ММ-ДД",
-  titlePlaceholder: "Коротка назва",
-  descPlaceholder: "Що потрібно зробити? Опиши задачу…",
-  applyDue: "Застосувати",
-  dueToday: "Сьогодні",
-  dueTomorrow: "Завтра",
-  dueWeek: "+7 днів",
-  dueClear: "Без дедлайну",
-  overdue: "Прострочено",
-  dueShort: "до {date}",
-  titleRequired: "Введи назву задачі.",
-  fixesRequired: "Додай хоча б одну правку (кожен рядок — окрема правка).",
-  subtasksTitle: "Підзадачі та правки",
-  subtasksProgress: "Підзадачі {done}/{total}",
-  addSubtaskPlaceholder: "Нова підзадача або правка…",
-  reviewWaiting:
-    "Задача чекає на твою перевірку. Якщо все правильно — підтверди; якщо ні — опиши правки.",
-  approveDone: "✓ Усе правильно — в Готово",
-  requestChanges: "Повернути на доопрацювання",
-  requestChangesHelp: "Опиши правки — кожен рядок стане окремою підзадачею-правкою.",
-  fixesPlaceholder: "Що треба виправити… (кожен рядок — окрема правка)",
-  sendFixes: "Надіслати на доопрацювання",
-  reworkHint:
-    "Правки виконуються по одній. Коли всі готові, задача автоматично повернеться на перевірку.",
-  activityTitle: "Історія",
-  "actor.user": "ви",
-  "actor.agent": "агент",
-  "actor.system": "система",
-  "activity.created": "створено",
-  "activity.updated": "оновлено: {note}",
-  "activity.status": "статус: {from} → {to}{note}",
-  "activity.priority": "пріоритет: {from} → {to}",
-  "activity.due": "дедлайн: {from} → {to}",
-  "activity.subtaskAdded": "додано {subtask}",
-  "activity.subtaskStatus": "{subtask}: {from} → {to}",
-  "activity.subtaskRemoved": "видалено {subtask}",
-  "activity.reviewRequested": "запитано доопрацювання ({count})",
-  noDueShort: "без дедлайну",
-  "note.title": "назва",
-  "note.description": "опис",
-  "note.manual": "вручну",
-  "note.approved by user": "підтверджено користувачем",
-  "note.all fixes done": "усі правки виконано",
-  "note.changes requested": "запит на доопрацювання",
-  "note.review changes requested": "запит на доопрацювання",
-  "note.open subtask added": "додано відкриту підзадачу",
-  "note.open subtask": "відкриту підзадачу знову відкрито",
-  "note.subtask started": "підзадачу розпочато",
-}
-
-const en: Record<keyof typeof uk, string> = {
+export const en = {
   sidebarLabel: "Tasks",
   dialogTitle: "Tasks",
   dialogDescription: "Project tasks with priorities, due dates, subtasks and review",
@@ -167,6 +50,7 @@ const en: Record<keyof typeof uk, string> = {
   "kind.fix": "fix",
   fieldTitle: "Title",
   fieldTitleOptional: "Title (optional)",
+  fieldDescription: "Description",
   fieldDescriptionRequired: "Description (required)",
   descriptionRequired: "Describe the task — description is required.",
   calendar: "Calendar",
@@ -175,7 +59,6 @@ const en: Record<keyof typeof uk, string> = {
   prevMonth: "Previous month",
   nextMonth: "Next month",
   untitled: "Untitled",
-  fieldDescription: "Description",
   fieldStatus: "Status",
   fieldPriority: "Priority",
   fieldKind: "Kind",
@@ -226,19 +109,12 @@ const en: Record<keyof typeof uk, string> = {
   "note.open subtask added": "open subtask added",
   "note.open subtask": "open subtask reopened",
   "note.subtask started": "subtask started",
-}
+} as const
 
-export type MessageKey = keyof typeof uk
+export type MessageKey = keyof typeof en
 
-const dictionaries: Record<Language, Record<MessageKey, string>> = { uk, en }
-
-export function normalizeLanguage(value: string | null | undefined): Language {
-  if (!value) return "en"
-  return value.toLowerCase().startsWith("uk") || value.toLowerCase().startsWith("ua") ? "uk" : "en"
-}
-
-export function translate(language: Language, key: MessageKey, vars?: Record<string, string | number>): string {
-  let text = dictionaries[language][key] ?? dictionaries.en[key] ?? key
+export function translate(key: MessageKey, vars?: Record<string, string | number>): string {
+  let text: string = en[key] ?? key
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {
       text = text.replaceAll(`{${name}}`, String(value))

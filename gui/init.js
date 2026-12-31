@@ -31,118 +31,6 @@ function compareTasks(a, b) {
 }
 
 // gui/i18n.ts
-var uk = {
-  sidebarLabel: "Tasks",
-  dialogTitle: "Tasks",
-  dialogDescription: "Задачі проєкту: пріоритети, дедлайни, підзадачі й перевірка",
-  commandTitle: "Tasks: відкрити дошку задач",
-  commandDescription: "Керувати задачами проєкту: статуси, пріоритети, дедлайни, підзадачі",
-  commandGroup: "Плагіни",
-  close: "Закрити",
-  backToProjects: "← Проєкти",
-  backToBoard: "← До дошки",
-  refresh: "Оновити",
-  retry: "Спробувати ще",
-  cancel: "Скасувати",
-  save: "Зберегти",
-  saveChanges: "Зберегти зміни",
-  create: "Створити",
-  newTask: "Нова задача",
-  add: "Додати",
-  delete: "Видалити",
-  deleteTaskTitle: "Видалити задачу?",
-  deleteTaskBody: "Задачу {id} буде видалено разом із підзадачами.",
-  loading: "Завантаження…",
-  loadingProjects: "Завантажую проєкти…",
-  loadingBoard: "Завантажую задачі…",
-  serverUnavailable: "Сервер OpenCode недоступний",
-  unknownError: "Невідома помилка",
-  projectsTitle: "Проєкти",
-  projectsCount: "Проєктів: {count}",
-  chooseProject: "Обери проєкт, щоб відкрити його дошку задач.",
-  noProjects: "Немає проєктів OpenCode",
-  noProjectsHint: "Додай проєкт у OpenCode — і його задачі з'являться тут.",
-  noTasks: "Задач ще немає",
-  noTasksHint: "Створи першу задачу для цього проєкту.",
-  noSearchResults: "Нічого не знайдено",
-  searchPlaceholder: "Пошук задач…",
-  noSubtasks: "Підзадач і правок ще немає.",
-  "status.backlog": "Беклог",
-  "status.in_progress": "В роботі",
-  "status.review": "На перевірці",
-  "status.rework": "На доопрацюванні",
-  "status.done": "Готово",
-  "priority.urgent": "Urgent",
-  "priority.high": "Високий",
-  "priority.medium": "Середній",
-  "priority.low": "Низький",
-  "subtaskStatus.backlog": "До виконання",
-  "subtaskStatus.in_progress": "В роботі",
-  "subtaskStatus.done": "Готово",
-  "kind.task": "підзадача",
-  "kind.fix": "правка",
-  fieldTitle: "Назва",
-  fieldTitleOptional: "Назва (необов'язково)",
-  fieldDescriptionRequired: "Опис (обов'язково)",
-  descriptionRequired: "Опиши задачу — опис обов'язковий.",
-  calendar: "Календар",
-  editTask: "Редагувати задачу",
-  dueNotSet: "Не встановлено",
-  prevMonth: "Попередній місяць",
-  nextMonth: "Наступний місяць",
-  untitled: "Без назви",
-  fieldDescription: "Опис",
-  fieldStatus: "Статус",
-  fieldPriority: "Пріоритет",
-  fieldKind: "Тип",
-  fieldDue: "Дедлайн",
-  duePlaceholder: "РРРР-ММ-ДД",
-  titlePlaceholder: "Коротка назва",
-  descPlaceholder: "Що потрібно зробити? Опиши задачу…",
-  applyDue: "Застосувати",
-  dueToday: "Сьогодні",
-  dueTomorrow: "Завтра",
-  dueWeek: "+7 днів",
-  dueClear: "Без дедлайну",
-  overdue: "Прострочено",
-  dueShort: "до {date}",
-  titleRequired: "Введи назву задачі.",
-  fixesRequired: "Додай хоча б одну правку (кожен рядок — окрема правка).",
-  subtasksTitle: "Підзадачі та правки",
-  subtasksProgress: "Підзадачі {done}/{total}",
-  addSubtaskPlaceholder: "Нова підзадача або правка…",
-  reviewWaiting: "Задача чекає на твою перевірку. Якщо все правильно — підтверди; якщо ні — опиши правки.",
-  approveDone: "✓ Усе правильно — в Готово",
-  requestChanges: "Повернути на доопрацювання",
-  requestChangesHelp: "Опиши правки — кожен рядок стане окремою підзадачею-правкою.",
-  fixesPlaceholder: "Що треба виправити… (кожен рядок — окрема правка)",
-  sendFixes: "Надіслати на доопрацювання",
-  reworkHint: "Правки виконуються по одній. Коли всі готові, задача автоматично повернеться на перевірку.",
-  activityTitle: "Історія",
-  "actor.user": "ви",
-  "actor.agent": "агент",
-  "actor.system": "система",
-  "activity.created": "створено",
-  "activity.updated": "оновлено: {note}",
-  "activity.status": "статус: {from} → {to}{note}",
-  "activity.priority": "пріоритет: {from} → {to}",
-  "activity.due": "дедлайн: {from} → {to}",
-  "activity.subtaskAdded": "додано {subtask}",
-  "activity.subtaskStatus": "{subtask}: {from} → {to}",
-  "activity.subtaskRemoved": "видалено {subtask}",
-  "activity.reviewRequested": "запитано доопрацювання ({count})",
-  noDueShort: "без дедлайну",
-  "note.title": "назва",
-  "note.description": "опис",
-  "note.manual": "вручну",
-  "note.approved by user": "підтверджено користувачем",
-  "note.all fixes done": "усі правки виконано",
-  "note.changes requested": "запит на доопрацювання",
-  "note.review changes requested": "запит на доопрацювання",
-  "note.open subtask added": "додано відкриту підзадачу",
-  "note.open subtask": "відкриту підзадачу знову відкрито",
-  "note.subtask started": "підзадачу розпочато"
-};
 var en = {
   sidebarLabel: "Tasks",
   dialogTitle: "Tasks",
@@ -195,6 +83,7 @@ var en = {
   "kind.fix": "fix",
   fieldTitle: "Title",
   fieldTitleOptional: "Title (optional)",
+  fieldDescription: "Description",
   fieldDescriptionRequired: "Description (required)",
   descriptionRequired: "Describe the task — description is required.",
   calendar: "Calendar",
@@ -203,7 +92,6 @@ var en = {
   prevMonth: "Previous month",
   nextMonth: "Next month",
   untitled: "Untitled",
-  fieldDescription: "Description",
   fieldStatus: "Status",
   fieldPriority: "Priority",
   fieldKind: "Kind",
@@ -255,14 +143,8 @@ var en = {
   "note.open subtask": "open subtask reopened",
   "note.subtask started": "subtask started"
 };
-var dictionaries = { uk, en };
-function normalizeLanguage(value) {
-  if (!value)
-    return "en";
-  return value.toLowerCase().startsWith("uk") || value.toLowerCase().startsWith("ua") ? "uk" : "en";
-}
-function translate(language, key, vars) {
-  let text = dictionaries[language][key] ?? dictionaries.en[key] ?? key;
+function translate(key, vars) {
+  let text = en[key] ?? key;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {
       text = text.replaceAll(`{${name}}`, String(value));
@@ -274,9 +156,8 @@ function translate(language, key, vars) {
 // gui/init.ts
 var RPC_ID = "opencode-todo-flow";
 var DIALOG_ID = "todo";
-var currentLanguage = "en";
 function t(key, vars) {
-  return translate(currentLanguage, key, vars);
+  return translate(key, vars);
 }
 var STATUS_GROUPS = ["in_progress", "review", "rework", "backlog", "done"];
 var NOTE_KEYS = {
@@ -310,22 +191,10 @@ function formatDate(value) {
   const parts = value.split("-");
   if (parts.length !== 3)
     return value;
-  return parts[2] + "." + parts[1] + "." + parts[0];
+  const month = EN_MONTHS_SHORT[Number(parts[1]) - 1] ?? parts[1];
+  return String(Number(parts[2])) + " " + month + " " + parts[0];
 }
-var UK_MONTHS = [
-  "Січень",
-  "Лютий",
-  "Березень",
-  "Квітень",
-  "Травень",
-  "Червень",
-  "Липень",
-  "Серпень",
-  "Вересень",
-  "Жовтень",
-  "Листопад",
-  "Грудень"
-];
+var EN_MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var EN_MONTHS = [
   "January",
   "February",
@@ -367,8 +236,7 @@ function monthLabel(monthKey) {
   const [yearText, monthText] = monthKey.split("-");
   const year = Number(yearText) || new Date().getFullYear();
   const month = Number(monthText) || 1;
-  const names = currentLanguage === "uk" ? UK_MONTHS : EN_MONTHS;
-  return (names[month - 1] ?? String(month)) + " " + String(year);
+  return (EN_MONTHS[month - 1] ?? String(month)) + " " + String(year);
 }
 function formatActivityTime(at) {
   const date = new Date(at);
@@ -400,63 +268,24 @@ function priorityLabel(value) {
 function kindLabel(kind) {
   return t(kind === "fix" ? "kind.fix" : "kind.task");
 }
-function priorityColor(priority) {
-  if (priority === "urgent")
-    return "status-danger";
-  if (priority === "high")
-    return "status-warning";
-  if (priority === "medium")
-    return "accent";
-  return "text-weak";
-}
-function statusColor(status) {
-  if (status === "in_progress")
-    return "accent";
-  if (status === "review")
-    return "status-info";
-  if (status === "rework")
-    return "status-warning";
-  if (status === "done")
-    return "status-success";
-  return "text-weak";
-}
 var ICON = {
-  backlog: "opencode-todo-flow:tf-backlog",
-  inProgress: "opencode-todo-flow:tf-in-progress",
-  review: "opencode-todo-flow:tf-review",
-  rework: "opencode-todo-flow:tf-rework",
-  done: "opencode-todo-flow:tf-done",
-  urgent: "opencode-todo-flow:tf-urgent",
-  high: "opencode-todo-flow:tf-high",
-  medium: "opencode-todo-flow:tf-medium",
-  low: "opencode-todo-flow:tf-low",
   calendar: "opencode-todo-flow:tf-calendar",
   edit: "opencode-todo-flow:tf-edit",
   trash: "opencode-todo-flow:tf-trash",
   arrowLeft: "opencode-todo-flow:tf-arrow-left",
   arrowRight: "opencode-todo-flow:tf-arrow-right"
 };
-var STATUS_ICONS = {
-  backlog: { icon: ICON.backlog, color: "text-weak" },
-  in_progress: { icon: ICON.inProgress, color: "status-info" },
-  review: { icon: ICON.review, color: "status-warning" },
-  rework: { icon: ICON.rework, color: "status-danger" },
-  done: { icon: ICON.done, color: "status-success" }
-};
-var PRIORITY_ICONS = {
-  urgent: { icon: ICON.urgent, color: "status-danger" },
-  high: { icon: ICON.high, color: "text-weak" },
-  medium: { icon: ICON.medium, color: "text-weak" },
-  low: { icon: ICON.low, color: "text-weak" }
-};
-function kindColor(kind) {
-  return kind === "fix" ? "status-warning" : "status-info";
+function mainStatusOptions() {
+  return STATUSES.map((value) => ({ value, label: statusLabel(value) }));
 }
-function mainStatusItems() {
-  return STATUSES.map((value) => ({ value, ...STATUS_ICONS[value], label: statusLabel(value) }));
+function priorityOptions() {
+  return PRIORITIES.map((value) => ({ value, label: priorityLabel(value) }));
 }
-function priorityItems() {
-  return PRIORITIES.map((value) => ({ value, ...PRIORITY_ICONS[value], label: priorityLabel(value) }));
+function kindOptions() {
+  return [
+    { value: "task", label: kindLabel("task") },
+    { value: "fix", label: kindLabel("fix") }
+  ];
 }
 function noteLabel(note) {
   if (!note)
@@ -468,7 +297,6 @@ var init_default = plugin.defineWindow((ctx) => {
   const Server = ctx.GetService("Server");
   const Dialog = ctx.GetService("Dialog");
   const Sessions = ctx.GetService("Sessions");
-  const App = ctx.GetService("App");
   const changed = ctx.CreateSignal();
   const searchEditor = ctx.CreateEditor("");
   const taskTitleEditor = ctx.CreateEditor("");
@@ -477,7 +305,6 @@ var init_default = plugin.defineWindow((ctx) => {
   const newTitleEditor = ctx.CreateEditor("");
   const newDescEditor = ctx.CreateEditor("");
   const newSubtaskEditor = ctx.CreateEditor("");
-  currentLanguage = normalizeLanguage(typeof App.Locale === "function" ? App.Locale() : "en");
   let screen = "projects";
   let selectedProject = null;
   let selectedTaskId = null;
@@ -528,16 +355,6 @@ var init_default = plugin.defineWindow((ctx) => {
     ];
     return String(changed.Version()) + ":" + editors.map((editor) => String(editor.Version())).join(":");
   }
-  try {
-    App.LocaleChanged.Connect(() => {
-      const next = normalizeLanguage(typeof App.Locale === "function" ? App.Locale() : "en");
-      if (next !== currentLanguage) {
-        currentLanguage = next;
-        fire();
-        sidebarContribution?.Refresh();
-      }
-    });
-  } catch {}
   searchEditor.Changed.Connect(() => {
     if (searchTimer) {
       try {
@@ -589,7 +406,7 @@ var init_default = plugin.defineWindow((ctx) => {
     const status = res && res.status > 0 ? "HTTP " + String(res.status) : "";
     const text = status && detail ? status + ": " + detail : status || detail || t("unknownError");
     if (res && (res.status === 404 || res.status === 405 || res.status === 501)) {
-      return text + " — сервер плагіна недоступний; перевір, що плагін opencode-todo-flow завантажено.";
+      return text + " — plugin server is unavailable; check that the opencode-todo-flow plugin is loaded.";
     }
     return text;
   }
@@ -1191,48 +1008,19 @@ var init_default = plugin.defineWindow((ctx) => {
       })
     ]);
   }
-  function iconChoices(view, keyPrefix, items, current, disabled, onSelect) {
-    return ui.row({ key: keyPrefix, gap: 6, align: "center" }, items.map((item) => iconButton(view, keyPrefix + "-" + item.value, {
-      icon: item.icon,
-      color: item.color,
-      label: item.label,
-      selected: item.value === current,
+  function textOptionButtons(view, keyPrefix, options, current, disabled, onSelect) {
+    return ui.row({ key: keyPrefix, gap: 6, align: "center", wrap: true }, options.map((option) => ui.button({
+      key: keyPrefix + "-" + option.value,
+      text: option.label,
+      variant: option.value === current ? "primary" : "outline",
+      size: "small",
+      pressed: option.value === current,
       disabled,
-      onPress: async () => {
-        if (item.value !== current)
-          await onSelect(item.value);
-      }
-    })));
-  }
-  function textChoiceButton(view, key, options) {
-    return ui.row({
-      key,
-      role: "button",
-      focusable: true,
-      label: options.label,
-      gap: 4,
-      align: "center",
-      px: 8,
-      py: 4,
-      radius: 8,
-      border: options.selected ? "border-strong" : "border-weak",
-      borderWidth: 1,
-      ...options.selected ? { fill: "surface-selected" } : {},
-      hover: "surface-hover",
-      press: "surface-press",
-      ...options.disabled ? { disabled: true } : {},
       onPress: view.Handler(async () => {
-        if (!options.disabled)
-          await options.onPress();
+        if (option.value !== current)
+          await onSelect(option.value);
       })
-    }, [
-      ui.text(options.label, {
-        key: key + "-t",
-        size: 12,
-        color: options.color,
-        weight: options.selected ? "semibold" : "medium"
-      })
-    ]);
+    })));
   }
   function renderCalendar(view, keyPrefix, monthKey, selected, disabled, onPick, onChangeMonth) {
     const [yearText, monthText] = monthKey.split("-");
@@ -1241,7 +1029,7 @@ var init_default = plugin.defineWindow((ctx) => {
     const firstDay = new Date(year, month - 1, 1);
     const daysInMonth = new Date(year, month, 0).getDate();
     const offset = (firstDay.getDay() + 6) % 7;
-    const weekdays = currentLanguage === "uk" ? ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"] : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+    const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     const totalCells = offset + daysInMonth;
     const rowCount = Math.ceil(totalCells / 7);
     const today = todayStr();
@@ -1268,9 +1056,9 @@ var init_default = plugin.defineWindow((ctx) => {
           label: isToday ? String(day) + " · " + t("dueToday") : String(day),
           hover: "surface-hover",
           press: "surface-press",
-          border: isSelected || isToday ? "accent" : "border-weak",
+          border: isSelected || isToday ? "border-strong" : "border-weak",
           borderWidth: isSelected || isToday ? 2 : 1,
-          ...isSelected ? { fill: "accent" } : isToday ? { fill: "accent-subtle" } : {},
+          ...isSelected ? { fill: "accent" } : isToday ? { fill: "surface-selected" } : {},
           ...isToday ? { help: t("dueToday"), helpSide: "top" } : {},
           ...disabled ? { disabled: true } : {},
           onPress: view.Handler(async () => {
@@ -1283,7 +1071,7 @@ var init_default = plugin.defineWindow((ctx) => {
             key: keyPrefix + "-daytext-" + value,
             size: 11,
             weight: isSelected || isToday ? "bold" : "regular",
-            color: isSelected ? "text-on-accent" : isToday ? "text-interactive" : "text-base",
+            color: isSelected ? "text-on-accent" : isToday ? "text-strong" : "text-base",
             tabular: true
           })
         ]));
@@ -1343,11 +1131,11 @@ var init_default = plugin.defineWindow((ctx) => {
       ui.row({ key: keyPrefix + "-row", gap: 18, align: "start", wrap: true, w: "full" }, [
         ui.col({ key: keyPrefix + "-status-group", gap: 6, align: "start" }, [
           fieldLabel(keyPrefix + "-status-label", t("fieldStatus")),
-          iconChoices(view, keyPrefix + "-status", mainStatusItems(), values.status, disabled, (value) => handlers.onStatus(value))
+          textOptionButtons(view, keyPrefix + "-status", mainStatusOptions(), values.status, disabled, (value) => handlers.onStatus(value))
         ]),
         ui.col({ key: keyPrefix + "-priority-group", gap: 6, align: "start" }, [
           fieldLabel(keyPrefix + "-priority-label", t("fieldPriority")),
-          iconChoices(view, keyPrefix + "-priority", priorityItems(), values.priority, disabled, (value) => handlers.onPriority(value))
+          textOptionButtons(view, keyPrefix + "-priority", priorityOptions(), values.priority, disabled, (value) => handlers.onPriority(value))
         ]),
         ui.col({ key: keyPrefix + "-due-group", gap: 6, align: "start" }, [
           fieldLabel(keyPrefix + "-due-label", t("fieldDue")),
@@ -1399,19 +1187,19 @@ var init_default = plugin.defineWindow((ctx) => {
     const chips = [];
     if (counts) {
       if (counts.in_progress > 0) {
-        chips.push(chip(key + "-c-progress", statusLabel("in_progress") + " · " + String(counts.in_progress), "accent"));
+        chips.push(chip(key + "-c-progress", statusLabel("in_progress") + " · " + String(counts.in_progress)));
       }
       if (counts.review > 0) {
-        chips.push(chip(key + "-c-review", statusLabel("review") + " · " + String(counts.review), "status-info"));
+        chips.push(chip(key + "-c-review", statusLabel("review") + " · " + String(counts.review)));
       }
       if (counts.rework > 0) {
-        chips.push(chip(key + "-c-rework", statusLabel("rework") + " · " + String(counts.rework), "status-warning"));
+        chips.push(chip(key + "-c-rework", statusLabel("rework") + " · " + String(counts.rework)));
       }
       if (counts.backlog > 0) {
-        chips.push(chip(key + "-c-backlog", statusLabel("backlog") + " · " + String(counts.backlog), "text-weak"));
+        chips.push(chip(key + "-c-backlog", statusLabel("backlog") + " · " + String(counts.backlog)));
       }
       if (counts.done > 0) {
-        chips.push(chip(key + "-c-done", statusLabel("done") + " · " + String(counts.done), "status-success"));
+        chips.push(chip(key + "-c-done", statusLabel("done") + " · " + String(counts.done)));
       }
     }
     return ui.col({
@@ -1554,14 +1342,14 @@ var init_default = plugin.defineWindow((ctx) => {
     const done = task2.subtasks.filter((subtask) => subtask.status === "done").length;
     const overdue = !!task2.dueDate && task2.dueDate < todayStr() && task2.status !== "done";
     const chips = [
-      chip(key + "-prio", priorityLabel(task2.priority), priorityColor(task2.priority))
+      chip(key + "-prio", priorityLabel(task2.priority))
     ];
     if (task2.dueDate) {
       const label = overdue ? t("overdue") + " · " + formatDate(task2.dueDate) : t("dueShort", { date: formatDate(task2.dueDate) });
       chips.push(chip(key + "-due", label, overdue ? "status-danger" : "text-weak", overdue ? "status-danger-bg" : "surface-1"));
     }
     if (total > 0) {
-      chips.push(chip(key + "-sub", t("subtasksProgress", { done, total }), task2.status === "rework" && done < total ? "status-warning" : "text-weak"));
+      chips.push(chip(key + "-sub", t("subtasksProgress", { done, total })));
     }
     return ui.col({
       key,
@@ -1681,7 +1469,7 @@ var init_default = plugin.defineWindow((ctx) => {
             })
           } : {}
         }, [
-          ui.row({ key: key + "-dot", w: 8, h: 8, radius: 999, fill: statusColor(status) }),
+          ui.row({ key: key + "-dot", w: 8, h: 8, radius: 999, fill: "text-weaker" }),
           ui.text(statusLabel(status), {
             key: key + "-label",
             size: 12,
@@ -1857,8 +1645,8 @@ var init_default = plugin.defineWindow((ctx) => {
           ui.text(kindLabel(subtask.kind), {
             key: key + "-kind",
             size: 11,
-            color: kindColor(subtask.kind),
-            weight: "semibold"
+            color: "text-base",
+            weight: "medium"
           })
         ]),
         ui.text(subtask.title, {
@@ -1870,47 +1658,44 @@ var init_default = plugin.defineWindow((ctx) => {
         })
       ]),
       ui.col({ key: key + "-buttons", gap: 4, shrink: true }, [
-        ui.row({ key: key + "-buttons-r1", gap: 4 }, [
-          iconButton(view, key + "-status-backlog", {
-            icon: STATUS_ICONS.backlog.icon,
-            label: subtaskStatusLabel("backlog"),
-            color: STATUS_ICONS.backlog.color,
-            selected: subtask.status === "backlog",
+        ui.row({ key: key + "-buttons-r1", gap: 4, align: "center" }, [
+          ui.button({
+            key: key + "-status-backlog",
+            text: subtaskStatusLabel("backlog"),
+            variant: subtask.status === "backlog" ? "primary" : "outline",
+            size: "small",
+            pressed: subtask.status === "backlog",
             disabled: busy,
-            size: 28,
-            iconSize: 15,
-            onPress: async () => {
+            onPress: view.Handler(async () => {
               if (subtask.status !== "backlog")
                 await changeSubtaskStatus(subtask.id, "backlog");
-            }
+            })
           }),
-          iconButton(view, key + "-status-in_progress", {
-            icon: STATUS_ICONS.in_progress.icon,
-            label: subtaskStatusLabel("in_progress"),
-            color: STATUS_ICONS.in_progress.color,
-            selected: subtask.status === "in_progress",
+          ui.button({
+            key: key + "-status-in_progress",
+            text: subtaskStatusLabel("in_progress"),
+            variant: subtask.status === "in_progress" ? "primary" : "outline",
+            size: "small",
+            pressed: subtask.status === "in_progress",
             disabled: busy,
-            size: 28,
-            iconSize: 15,
-            onPress: async () => {
+            onPress: view.Handler(async () => {
               if (subtask.status !== "in_progress")
                 await changeSubtaskStatus(subtask.id, "in_progress");
-            }
+            })
           })
         ]),
-        ui.row({ key: key + "-buttons-r2", gap: 4 }, [
-          iconButton(view, key + "-status-done", {
-            icon: STATUS_ICONS.done.icon,
-            label: subtaskStatusLabel("done"),
-            color: STATUS_ICONS.done.color,
-            selected: subtask.status === "done",
+        ui.row({ key: key + "-buttons-r2", gap: 4, align: "center" }, [
+          ui.button({
+            key: key + "-status-done",
+            text: subtaskStatusLabel("done"),
+            variant: subtask.status === "done" ? "primary" : "outline",
+            size: "small",
+            pressed: subtask.status === "done",
             disabled: busy,
-            size: 28,
-            iconSize: 15,
-            onPress: async () => {
+            onPress: view.Handler(async () => {
               if (subtask.status !== "done")
                 await changeSubtaskStatus(subtask.id, "done");
-            }
+            })
           }),
           iconButton(view, key + "-delete", {
             icon: ICON.trash,
@@ -1959,7 +1744,7 @@ var init_default = plugin.defineWindow((ctx) => {
     children.push(taskError ? errorBanner(view, key + "-error", taskError) : null);
     const headerChips = ui.row({ key: key + "-chips", gap: 8, align: "center", wrap: true }, [
       ui.text(task2.id, { key: key + "-id", size: 12, color: "text-weaker", mono: true }),
-      chip(key + "-prio-head", priorityLabel(task2.priority), priorityColor(task2.priority)),
+      chip(key + "-prio-head", priorityLabel(task2.priority)),
       task2.dueDate ? chip(key + "-due-head", overdue ? t("overdue") + " · " + formatDate(task2.dueDate) : t("dueShort", { date: formatDate(task2.dueDate) }), overdue ? "status-danger" : "text-weak", overdue ? "status-danger-bg" : "surface-1") : null,
       total > 0 ? chip(key + "-sub-head", t("subtasksProgress", { done, total }), "text-weak") : null
     ]);
@@ -2174,8 +1959,9 @@ var init_default = plugin.defineWindow((ctx) => {
         children.push(ui.row({
           key: key + "-rework-hint",
           w: "full",
-          fill: "status-warning-bg",
+          fill: "surface-1",
           border: "border-weak",
+          borderWidth: 1,
           radius: 10,
           pad: 10
         }, [
@@ -2239,28 +2025,12 @@ var init_default = plugin.defineWindow((ctx) => {
       ]),
       ui.col({ key: key + "-subtasks-kind-col", gap: 6, w: "full" }, [
         fieldLabel(key + "-subtasks-kind-label", t("fieldKind")),
-        ui.row({ key: key + "-subtasks-kind", gap: 6, align: "center", wrap: true }, [
-          textChoiceButton(view, key + "-subtasks-kind-task", {
-            label: kindLabel("task"),
-            color: kindColor("task"),
-            selected: newSubtaskKind === "task",
-            disabled: busy,
-            onPress: () => {
-              newSubtaskKind = "task";
-              fire();
-            }
-          }),
-          textChoiceButton(view, key + "-subtasks-kind-fix", {
-            label: kindLabel("fix"),
-            color: kindColor("fix"),
-            selected: newSubtaskKind === "fix",
-            disabled: busy,
-            onPress: () => {
-              newSubtaskKind = "fix";
-              fire();
-            }
-          })
-        ])
+        textOptionButtons(view, key + "-subtasks-kind", kindOptions(), newSubtaskKind, busy, (value) => {
+          if (value === "task" || value === "fix") {
+            newSubtaskKind = value;
+            fire();
+          }
+        })
       ]),
       ...subtaskRows,
       subtaskRows.length === 0 ? ui.text(t("noSubtasks"), { key: key + "-subtasks-empty", size: 12, color: "text-weak" }) : null
@@ -2365,7 +2135,7 @@ var init_default = plugin.defineWindow((ctx) => {
     id: "tasks",
     title: t("commandTitle"),
     description: t("commandDescription"),
-    keywords: "tasks todo туду задачі backlog board дошка",
+    keywords: "tasks todo backlog board kanban project",
     group: t("commandGroup"),
     slash: { name: "tasks", arguments: true },
     run: () => openTodo()
@@ -2409,7 +2179,9 @@ var init_default = plugin.defineWindow((ctx) => {
         px: 7,
         py: 2,
         radius: 999,
-        fill: "accent-subtle",
+        fill: "surface-selected",
+        border: "border-weak",
+        borderWidth: 1,
         align: "center",
         justify: "center",
         shrink: true
@@ -2418,7 +2190,7 @@ var init_default = plugin.defineWindow((ctx) => {
           key: "todo-sidebar-badge-text",
           size: 11,
           weight: "semibold",
-          color: "text-interactive",
+          color: "text-strong",
           tabular: true
         })
       ]) : null

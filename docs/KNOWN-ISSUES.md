@@ -18,11 +18,11 @@
 
 ## No native calendar/date-picker widget in the GUI plugin API (contract 1.22)
 
-The Psychoscript UI API exposes text fields, selects, buttons, etc., but no native date/calendar picker. We do not rely on a browser `<input type="date">` or on typing a date: due dates are chosen only through the calendar icon and an **inline button calendar** (month navigation + day buttons). Today's day is highlighted (accent border/fill/bold) and creation defaults the due date to today. Text fields are used only for title, description, search, and subtask/fixes text.
+The Psychoscript UI API exposes text fields, selects, buttons, etc., but no native date/calendar picker. We do not rely on a browser `<input type="date">` or on typing a date: due dates are chosen only through the date + calendar button and an **inline button calendar** (month navigation + day buttons). Today's day is highlighted (strong border, selected fill, bold text) and creation defaults the due date to today. Text fields are used only for title, description, search, and subtask/fixes text.
 
 ## Unknown built-in icon names fall back to a generic file icon
 
-In OpenCode Desktop, an `IconName` that is not present in the host icon catalog renders as a generic file glyph instead of an obviously missing icon. To avoid relying on host catalog details (and to keep a calm two-tone palette), all Task control icons are **plugin-owned SVGs** in `gui/icons/` (referenced as `opencode-todo-flow:tf-*`): statuses (`backlog`, `in-progress`, `review`, `rework`, `done`), priorities (`urgent`, `high`, `medium`, `low`), calendar, edit, trash and calendar arrows. Only semantic status colors are used (backlog gray, in progress blue, review yellow, rework red, done green; urgent red; other priorities neutral); selected states use the neutral `surface-selected` / `border-strong` tokens.
+In OpenCode Desktop, an `IconName` that is not present in the host icon catalog renders as a generic file glyph instead of an obviously missing icon. Status and priority choices are therefore plain **text buttons** (no colored icons at all). The few icons that remain are **plugin-owned SVGs** in `gui/icons/` (referenced as `opencode-todo-flow:tf-*`): calendar, edit, trash and calendar arrows. Selected states use neutral `surface-selected` / `border-strong` tokens; the UI is English-only.
 
 ## Plugin server can be loaded in more than one location/instance
 
