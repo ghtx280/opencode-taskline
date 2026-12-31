@@ -471,6 +471,9 @@ var init_default = plugin.defineWindow((ctx) => {
   let newSubtaskKind = "task";
   let lastTaskUpdatedAt = 0;
   let sidebarContribution = null;
+  let badgeCount = 0;
+  let badgeAttempt = 0;
+  let badgeRefreshTimer = null;
   function fire() {
     changed.Fire();
   }
@@ -514,7 +517,7 @@ var init_default = plugin.defineWindow((ctx) => {
   });
   if (typeof ctx.Disposing?.Connect === "function") {
     ctx.Disposing.Connect(() => {
-      for (const handle of [searchTimer, refreshTimer]) {
+      for (const handle of [searchTimer, refreshTimer, badgeRefreshTimer]) {
         if (!handle)
           continue;
         try {
@@ -523,6 +526,7 @@ var init_default = plugin.defineWindow((ctx) => {
       }
       searchTimer = null;
       refreshTimer = null;
+      badgeRefreshTimer = null;
     });
   }
   function rpcOutput(res) {
@@ -565,6 +569,52 @@ var init_default = plugin.defineWindow((ctx) => {
       projectName: project.name,
       projectDirectory: project.directory
     };
+  }
+  function currentRoutedProjectId() {
+    try {
+      const routed = Sessions.Routed();
+      if (routed && typeof routed.directory === "string" && routed.directory) {
+        return typeof routed.projectId === "string" && routed.projectId ? routed.projectId : "dir:" + routed.directory;
+      }
+    } catch {}
+    return null;
+  }
+  function refreshBadge() {
+    const attempt = ++badgeAttempt;
+    const projectId = currentRoutedProjectId();
+    task.spawn(async () => {
+      try {
+        if (!Server.IsLive())
+          return;
+        const out = await callRpc("projects", {});
+        if (attempt !== badgeAttempt)
+          return;
+        const summaries = Array.isArray(out.projects) ? out.projects : [];
+        let next = 0;
+        for (const summary of summaries) {
+          if (projectId && summary?.projectId !== projectId)
+            continue;
+          const count = summary?.counts?.backlog;
+          next += typeof count === "number" && Number.isFinite(count) ? count : 0;
+        }
+        if (next !== badgeCount) {
+          badgeCount = next;
+          sidebarContribution?.Refresh();
+        }
+      } catch {}
+    });
+  }
+  function scheduleBadgeRefresh() {
+    if (badgeRefreshTimer) {
+      try {
+        badgeRefreshTimer.cancel();
+      } catch {}
+      badgeRefreshTimer = null;
+    }
+    badgeRefreshTimer = task.delay(0.18, () => {
+      badgeRefreshTimer = null;
+      refreshBadge();
+    });
   }
   function mergeProjects(apiProjects, summaries) {
     const map = new Map;
@@ -736,6 +786,7 @@ var init_default = plugin.defineWindow((ctx) => {
       }
       const next = out.board;
       applyMutationBoard(next);
+      scheduleBadgeRefresh();
       return next;
     } catch (error) {
       taskError = errorText(error);
@@ -2095,7 +2146,7 @@ var init_default = plugin.defineWindow((ctx) => {
     render: (view) => ui.row({
       key: "todo-sidebar-btn",
       role: "button",
-      label: t("sidebarLabel"),
+      label: badgeCount > 0 ? t("sidebarLabel") + ": " + String(badgeCount) : t("sidebarLabel"),
       focusable: true,
       w: "full",
       h: 35,
@@ -2118,12 +2169,45 @@ var init_default = plugin.defineWindow((ctx) => {
         key: "todo-sidebar-label",
         size: 13,
         color: "#74777b",
-        hoverGroupColor: "text-strong"
-      })
+        hoverGroupColor: "text-strong",
+        grow: 1,
+        minW: 0
+      }),
+      badgeCount > 0 ? ui.row({
+        key: "todo-sidebar-badge",
+        px: 7,
+        py: 2,
+        radius: 999,
+        fill: "accent-subtle",
+        align: "center",
+        justify: "center",
+        shrink: true
+      }, [
+        ui.text(badgeCount > 99 ? "99+" : String(badgeCount), {
+          key: "todo-sidebar-badge-text",
+          size: 11,
+          weight: "semibold",
+          color: "text-interactive",
+          tabular: true
+        })
+      ]) : null
     ])
   });
+  try {
+    Sessions.RoutedChanged.Connect(() => {
+      scheduleBadgeRefresh();
+    });
+  } catch {}
+  try {
+    Server.Connected.Connect((connected) => {
+      if (connected)
+        scheduleBadgeRefresh();
+    });
+  } catch {}
+  scheduleBadgeRefresh();
   const remoteEvents = Server.OnEvent("rpc.opencode-todo-flow.", { server: "*" });
   remoteEvents.Connect(() => {
+    scheduleBadgeRefresh();
     if (!Dialog.IsOpen(DIALOG_ID))
       return;
     if (refreshTimer) {

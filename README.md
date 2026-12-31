@@ -6,7 +6,7 @@ The visible name in OpenCode is **Tasks**. Working package name: `opencode-todo-
 
 ## What it does
 
-- **Tasks item in the sidebar**, right under Memory (in English it is always **Tasks**). Click it or run **`/tasks`** to open the modal.
+- **Tasks item in the sidebar**, right under Memory (in English it is always **Tasks**), with a **live badge** showing how many tasks are still in the backlog (not taken into work yet). For an open session it counts the current project's backlog; on Home it sums the backlog across all projects. The number updates in real time when you or the agent add, move or delete tasks. Click the item or run **`/tasks`** to open the modal.
 - **Projects are first-class**: a task belongs to an OpenCode project.
   - When a session is open, the modal opens that session's project board immediately.
   - On Home (no session), or via **← Projects**, you get the project picker with every OpenCode project and task counters.
