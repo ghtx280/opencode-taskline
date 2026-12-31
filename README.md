@@ -13,10 +13,13 @@ The visible name in OpenCode is **Tasks**. Working package name: `opencode-todo-
 - **Linear-like tasks**:
   - statuses: `backlog`, `in_progress`, `review`, `rework`, `done` (localized labels in the UI);
   - priorities: `urgent`, `high`, `medium`, `low`;
-  - due date (`YYYY-MM-DD`) chosen by **buttons**: Today / Tomorrow / +7 days / No due date, plus an **inline button calendar** with month navigation; overdue tasks are highlighted;
+  - **local numeric ids**: task ids are just `1`, `2`, … inside each project (every project starts from 1); subtasks are `1.1`, `1.2`, … Old `T-1` ids from earlier versions are migrated automatically and are still accepted as tool input;
+  - due date is chosen **only through the calendar icon** and an **inline button calendar** with month navigation; creating a task automatically sets the due date to **today**; today's cell is highlighted in the calendar (accent border/fill), overdue tasks are highlighted in the list;
   - **description is required, title is optional** — the minimum to create a task is just the description;
   - subtasks and review **fixes** (separate kinds, each with statuses `backlog` / `in_progress` / `done`);
-  - all task form controls are stacked in **one column**: title (optional) → description (required) → status → priority → due date; choices are **buttons**, not dropdowns;
+  - title (optional) and description (required) are stacked in a **column**, then **one row** of label-over-icon groups for status, priority and due date; all controls are **colored icon buttons** instead of text buttons, not dropdowns;
+  - subtask cards use a readable two-block row: id/kind + text on the left, and a 2×2 grid of icon buttons on the right (statuses + delete);
+  - opening a task shows a **read-only view** (title on top, description below, no field labels); editing starts only after pressing the edit icon button (save/cancel are icon buttons too);
   - activity history, manual status/priority/due/edit/delete (with confirmation).
 - **Board ordering**: priority first (`urgent > high > medium > low`), then due date (earliest first, no due last), then manual order. The same ordering is used for the list, for the agent and for `todo_next`.
 - **Review / rework flow**:
@@ -34,7 +37,7 @@ The server part registers 12 tools in the `todo` namespace (shown in OpenCode as
 | `todo_list` | List project tasks in priority/due order (optionally include done). |
 | `todo_next` | Pick the next task: continue an `in_progress` task, otherwise the highest-priority / earliest-due backlog or rework task; for rework with open fixes, returns the next fix. |
 | `todo_get` | Show one task with description, subtasks/fixes and recent activity. |
-| `todo_create` | Create a task in the current project from chat. `description` is required; `title` and `status` are optional. |
+| `todo_create` | Create a task in the current project from chat. `description` is required; `title` and `status` are optional; due date defaults to today when omitted. |
 | `todo_update` | Edit title/description/priority/due date or manually override status (empty description and status `done` are refused). |
 | `todo_start` | Claim a backlog/rework task and move it to `in_progress`. |
 | `todo_submit` | Move an in-progress task with no open subtasks into `review`. |
@@ -72,8 +75,8 @@ The OpenCode Desktop app asks to enable **Tasks** the first time (it needs the `
 ## Usage
 
 - **Sidebar → Tasks** or **`/tasks`** opens the modal.
-- **New task**: title (optional), description (required), then pick status, priority and due date with buttons / inline calendar. Creating a task with only the description works (defaults: backlog, medium priority, no due date).
-- Click a task to open details: the same single-column form (title, description, status buttons, priority buttons, due buttons + calendar), subtasks & fixes with button statuses, activity log, delete (with confirmation).
+- **New task**: title (optional), description (required), then pick status, priority and due date with colored icon buttons and the calendar icon. Creating a task with only the description works (defaults: backlog, medium priority, due date today). Today's day is highlighted in the calendar.
+- Click a task to open its **read-only view**: title on top, description below, no labels. Press the edit icon button to open the edit form (title, description, status/priority/due icon row, calendar), save/cancel with icon buttons. Subtasks & fixes have icon status buttons in a 2×2 grid, activity log and delete (with confirmation) are below.
 - **Review**: "✓ Looks good — Done" or "Request changes" with one fix per line.
 - **Rework**: fix subtasks are shown with their statuses; changes made by the agent update the open modal live.
 - **← Projects**: switch to another project or open a board from Home.
@@ -84,7 +87,7 @@ The OpenCode Desktop app asks to enable **Tasks** the first time (it needs the `
 See [`docs/KNOWN-ISSUES.md`](docs/KNOWN-ISSUES.md). In particular:
 
 - OpenCode Desktop issue [#74815](https://github.com/anomalyco/opencode/issues/74815): `view.Memo` around `ui.field` must include `editor.Version()` in the version key, otherwise dialog text fields never focus and cannot be typed into. Our dialog memo key (`dialogVersion()` in `gui/init.ts`) includes the versions of every editor.
-- The GUI plugin API has no native date/calendar picker widget, so due dates use button presets + an inline button calendar.
+- The GUI plugin API has no native date/calendar picker widget, so the due date is chosen through an inline button calendar (with today highlighted and auto-selected on creation).
 - The server plugin can load in multiple locations/instances; `TodoService` always reads `ctx.storage` as the source of truth.
 
 ## Data & safety

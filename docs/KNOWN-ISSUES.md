@@ -18,11 +18,15 @@
 
 ## No native calendar/date-picker widget in the GUI plugin API (contract 1.22)
 
-The Psychoscript UI API exposes text fields, selects, buttons, etc., but no native date/calendar picker. We do not rely on a browser `<input type="date">` or on typing a date: due dates are chosen with **button presets** (Today / Tomorrow / +7 days / No due date) and an **inline button calendar** (month navigation + day buttons), all through `ui.button`. Text fields are used only for title, description, search, and subtask/fixes text.
+The Psychoscript UI API exposes text fields, selects, buttons, etc., but no native date/calendar picker. We do not rely on a browser `<input type="date">` or on typing a date: due dates are chosen only through the calendar icon and an **inline button calendar** (month navigation + day buttons). Today's day is highlighted (accent border/fill/bold) and creation defaults the due date to today. Text fields are used only for title, description, search, and subtask/fixes text.
 
 ## Plugin server can be loaded in more than one location/instance
 
 The server part may exist as multiple instances (per location/project/runtime), so a long-lived in-memory board cache is unsafe: the RPC half and the tool half can see different cached copies. `TodoService` therefore treats `ctx.storage` as the single source of truth and re-reads `board:<projectId>` on every read/mutation. There is a regression test for this in `tests/service.test.ts`.
+
+## Local numeric IDs
+
+Task ids are plain local project numbers (`1`, `2`, …), each project starts from 1; subtask ids are `1.1`, `1.2`. `normalizeBoard` migrates older stored `T-1` / `T-1.2` ids (and activity notes) on read; `normalizeTaskId` / `normalizeSubtaskId` still accept `T-…` input for tool calls.
 
 ## Title is optional, description is required
 

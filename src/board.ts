@@ -157,6 +157,13 @@ export function requireDescription(value: unknown, field = "description"): strin
   return value.trim()
 }
 
+export function localDateString(timestamp: number = Date.now()): string {
+  const date = new Date(timestamp)
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
 export function normalizeDueDate(value: unknown): string | null {
   if (value === null || value === undefined) return null
   const text = String(value).trim()
@@ -180,21 +187,27 @@ export function normalizeDueDate(value: unknown): string | null {
 }
 
 export function normalizeTaskId(value: unknown): string {
-  if (typeof value !== "string") throw new TodoError("Task id must be a string.")
-  const raw = value.trim()
+  if (typeof value === "number" && Number.isInteger(value) && value > 0) return String(value)
+  if (typeof value !== "string") throw new TodoError("Task id must be a task number, like 1.")
+  let raw = value.trim()
   if (!raw) throw new TodoError("Task id is empty.")
-  if (/^\d+$/.test(raw)) return `T-${raw}`
-  if (/^t-\d+$/i.test(raw)) return `T-${raw.slice(2)}`
-  return raw
+  // Backward compatibility with the old "T-1" ids.
+  if (/^t-\d+$/i.test(raw)) raw = raw.slice(2)
+  if (!/^\d+$/.test(raw)) throw new TodoError(`Invalid task id "${value}". Use a local project task number, like 1.`)
+  return String(Number(raw))
 }
 
 export function normalizeSubtaskId(value: unknown): string {
-  if (typeof value !== "string") throw new TodoError("Subtask id must be a string.")
-  const raw = value.trim()
+  if (typeof value === "number" && Number.isInteger(value) && value > 0) return String(value)
+  if (typeof value !== "string") throw new TodoError("Subtask id must be a number like 1.1.")
+  let raw = value.trim()
   if (!raw) throw new TodoError("Subtask id is empty.")
-  if (/^\d+(?:\.\d+)?$/.test(raw)) return `T-${raw}`
-  if (/^t-\d+(?:\.\d+)?$/i.test(raw)) return `T-${raw.slice(2)}`
-  return raw
+  // Backward compatibility with the old "T-1.1" ids.
+  if (/^t-\d+(?:\.\d+)?$/i.test(raw)) raw = raw.slice(2)
+  const match = raw.match(/^(\d+)(?:\.(\d+))?$/)
+  if (!match) throw new TodoError(`Invalid subtask id "${value}". Use a subtask number like 1.1.`)
+  const taskPart = String(Number(match[1]))
+  return match[2] === undefined ? taskPart : `${taskPart}.${String(Number(match[2]))}`
 }
 
 export function createEmptyBoard(projectId: string, meta?: ProjectMeta): Board {
@@ -219,10 +232,11 @@ function normalizeActivity(raw: unknown): ActivityEntry | null {
     actor,
     kind: kind as ActivityKind,
   }
-  if (typeof raw.from === "string") entry.from = raw.from
-  if (typeof raw.to === "string") entry.to = raw.to
+  const migrate = (text: string) => text.replace(/\bT-(\d+)/gi, "$1")
+  if (typeof raw.from === "string") entry.from = migrate(raw.from)
+  if (typeof raw.to === "string") entry.to = migrate(raw.to)
   else if (raw.to === null) entry.to = null
-  if (typeof raw.note === "string") entry.note = raw.note
+  if (typeof raw.note === "string") entry.note = migrate(raw.note)
   return entry
 }
 
@@ -230,8 +244,16 @@ function normalizeSubtask(raw: unknown, taskId: string, index: number): Subtask 
   const source = isRecord(raw) ? raw : {}
   const fallbackId = `${taskId}.${index + 1}`
   const status: SubtaskStatus = isSubtaskStatus(source.status) ? source.status : "backlog"
+  let id = fallbackId
+  if (typeof source.id === "string" && source.id.trim()) {
+    try {
+      id = normalizeSubtaskId(source.id)
+    } catch {
+      id = fallbackId
+    }
+  }
   return {
-    id: typeof source.id === "string" && source.id.trim() ? source.id : fallbackId,
+    id,
     title: typeof source.title === "string" && source.title.trim() ? source.title.trim() : "Subtask",
     kind: isSubtaskKind(source.kind) ? source.kind : "task",
     status,
@@ -244,7 +266,14 @@ function normalizeSubtask(raw: unknown, taskId: string, index: number): Subtask 
 function normalizeTask(raw: unknown, index: number): Task {
   const source = isRecord(raw) ? raw : {}
   const status: Status = isStatus(source.status) ? source.status : "backlog"
-  const id = typeof source.id === "string" && source.id.trim() ? normalizeTaskId(source.id) : `T-${index + 1}`
+  let id = String(index + 1)
+  if (typeof source.id === "string" && source.id.trim()) {
+    try {
+      id = normalizeTaskId(source.id)
+    } catch {
+      id = String(index + 1)
+    }
+  }
   const rawSubtasks = Array.isArray(source.subtasks) ? source.subtasks : []
   const subtasks = rawSubtasks.map((subtask, subIndex) => normalizeSubtask(subtask, id, subIndex))
   let nextSubtaskNumber = Math.max(1, Math.trunc(asNumber(source.nextSubtaskNumber, 1)))
@@ -281,7 +310,7 @@ export function normalizeBoard(raw: unknown, projectId: string, meta?: ProjectMe
   const tasks = rawTasks.map((task, index) => normalizeTask(task, index))
   let maxTaskNumber = 0
   for (const task of tasks) {
-    const match = task.id.match(/^T-(\d+)$/)
+    const match = task.id.match(/^(\d+)$/)
     if (match) maxTaskNumber = Math.max(maxTaskNumber, Number(match[1]))
   }
   const nextTaskNumber = Math.max(1, maxTaskNumber + 1, Math.trunc(asNumber(raw.nextTaskNumber, 1)))
@@ -435,9 +464,9 @@ export function createTask(board: Board, input: CreateTaskInput, actor: Actor, n
     title = input.title.trim()
   }
   const priority: Priority = input.priority === undefined || input.priority === null ? "medium" : requirePriority(input.priority)
-  const dueDate = normalizeDueDate(input.dueDate)
+  const dueDate = input.dueDate === undefined ? localDateString(now) : normalizeDueDate(input.dueDate)
   const status: Status = input.status === undefined || input.status === null ? "backlog" : requireStatus(input.status)
-  const id = `T-${board.nextTaskNumber}`
+  const id = String(board.nextTaskNumber)
   board.nextTaskNumber += 1
   const task: Task = {
     id,

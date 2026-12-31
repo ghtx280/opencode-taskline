@@ -261,11 +261,11 @@ export default Plugin.define({
 
       editor.add({
         name: "get",
-        description: "Show a task with its full description, subtasks/fixes and recent activity. Task ids look like T-3; subtask ids look like T-3.1.",
+        description: "Show a task with its full description, subtasks/fixes and recent activity. Task ids are plain local project numbers like 3; subtask ids look like 3.1. Old T-3 inputs are still accepted.",
         input: {
           type: "object",
           properties: {
-            taskId: { type: "string", description: "Task id such as T-3 (or just 3)." },
+            taskId: { type: "string", description: "Local project task number, e.g. 3." },
           },
           required: ["taskId"],
           additionalProperties: false,
@@ -282,14 +282,14 @@ export default Plugin.define({
       editor.add({
         name: "create",
         description:
-          "Create a new todo task in the current project. Only use when the user asks to add a task from chat. description is required; title is optional (leave empty when the user's text is enough as the description). Priority defaults to medium, status defaults to backlog; dueDate is YYYY-MM-DD or empty.",
+          "Create a new todo task in the current project. Only use when the user asks to add a task from chat. description is required; title is optional (leave empty when the user's text is enough as the description). Priority defaults to medium, status defaults to backlog; dueDate is YYYY-MM-DD, empty for none, or omitted to default to today.",
         input: {
           type: "object",
           properties: {
             title: { type: "string", description: "Optional short title. May be omitted or empty; description is the main content." },
             description: { type: "string", description: "Required task description: what needs to be done." },
             priority: { type: "string", enum: ["urgent", "high", "medium", "low"] },
-            dueDate: { type: "string", description: "Due date YYYY-MM-DD, or empty for none." },
+            dueDate: { type: "string", description: "Due date YYYY-MM-DD; empty string for none; omit to default to today." },
             status: { type: "string", enum: ["backlog", "in_progress", "review", "rework", "done"] },
           },
           required: ["description"],
@@ -452,7 +452,7 @@ export default Plugin.define({
           type: "object",
           properties: {
             taskId: { type: "string" },
-            subtaskId: { type: "string", description: "Subtask id such as T-3.1." },
+            subtaskId: { type: "string", description: "Subtask id such as 3.1." },
           },
           required: ["taskId", "subtaskId"],
           additionalProperties: false,
