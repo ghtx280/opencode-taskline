@@ -742,6 +742,10 @@ export default plugin.defineWindow((ctx) => {
     editStatus = task.status
     editPriority = task.priority
     editDueDate = task.dueDate ?? ""
+    const hasFixSubtasks = task.subtasks.some((subtask) => subtask.kind === "fix")
+    const hasTaskSubtasks = task.subtasks.some((subtask) => subtask.kind === "task")
+    newSubtaskKind =
+      hasFixSubtasks && (!hasTaskSubtasks || task.status === "rework" || task.status === "review") ? "fix" : "task"
     taskTitleEditor.SetText(task.title)
     taskDescEditor.SetText(task.description)
     fixesEditor.SetText("")
@@ -2301,12 +2305,14 @@ export default plugin.defineWindow((ctx) => {
       }
     }
 
-    const subtaskRows = task.subtasks.map((subtask) => renderSubtaskRow(view, task, subtask))
+    const visibleSubtasks = task.subtasks.filter((subtask) => subtask.kind === newSubtaskKind)
+    const visibleDone = visibleSubtasks.filter((subtask) => subtask.status === "done").length
+    const subtaskRows = visibleSubtasks.map((subtask) => renderSubtaskRow(view, task, subtask))
     const subtasksHeader = sectionToggleHeader(
       view,
       key + "-subtasks-head",
       t("subtasksTitle"),
-      total > 0 ? String(done) + "/" + String(total) : null,
+      visibleSubtasks.length > 0 ? String(visibleDone) + "/" + String(visibleSubtasks.length) : null,
       subtasksOpen,
       () => {
         subtasksOpen = !subtasksOpen
@@ -2365,7 +2371,11 @@ export default plugin.defineWindow((ctx) => {
             ]),
             ...subtaskRows,
             subtaskRows.length === 0
-              ? ui.text(t("noSubtasks"), { key: key + "-subtasks-empty", size: 12, color: "text-weak" })
+              ? ui.text(t(("emptySubtaskKind." + newSubtaskKind) as MessageKey), {
+                  key: key + "-subtasks-empty",
+                  size: 12,
+                  color: "text-weak",
+                })
               : null,
           ],
         ),

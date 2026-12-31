@@ -85,7 +85,7 @@ On first run OpenCode Desktop asks to enable **Tasks** (it needs the `server-rpc
 - **Sidebar → Tasks** or **`/tasks`** opens the modal.
 - **New task**: title (optional), description (required), status as `Backlog` / `In progress`, priority as text buttons, due date via the date + calendar button (defaults to today). Creating a task with only the description works.
 - **Open a task**: read-only view with title above and description below. Press the **edit** icon to open the form; save/cancel are plain text buttons.
-- **Subtasks & fixes**: add with the input + Add button, pick the kind as text buttons, change status with the text buttons on each subtask card.
+- **Subtasks & fixes**: add with the input + Add button, pick the kind as text buttons; the same **Kind** buttons filter the displayed list (show only `subtask` or only `fix`). Change status with the toggle button on each subtask card.
 - **Review**: **✓ Looks good — Done** or **Request changes** with one fix per line.
 - **Rework**: fix subtasks are shown with their statuses; changes made by the agent update the open modal live. Deleting a task or a subtask always asks for confirmation.
 - **← Projects**: switch to another project or open a board from Home.

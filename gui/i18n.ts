@@ -36,6 +36,8 @@ export const en = {
   noSearchResults: "Nothing found",
   searchPlaceholder: "Search tasks…",
   noSubtasks: "No subtasks or fixes yet.",
+  "emptySubtaskKind.task": "No subtasks yet.",
+  "emptySubtaskKind.fix": "No fixes yet.",
   "status.backlog": "Backlog",
   "status.in_progress": "In progress",
   "status.review": "In review",

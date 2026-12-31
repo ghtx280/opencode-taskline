@@ -69,6 +69,8 @@ var en = {
   noSearchResults: "Nothing found",
   searchPlaceholder: "Search tasks…",
   noSubtasks: "No subtasks or fixes yet.",
+  "emptySubtaskKind.task": "No subtasks yet.",
+  "emptySubtaskKind.fix": "No fixes yet.",
   "status.backlog": "Backlog",
   "status.in_progress": "In progress",
   "status.review": "In review",
@@ -823,6 +825,9 @@ var init_default = plugin.defineWindow((ctx) => {
     editStatus = task2.status;
     editPriority = task2.priority;
     editDueDate = task2.dueDate ?? "";
+    const hasFixSubtasks = task2.subtasks.some((subtask) => subtask.kind === "fix");
+    const hasTaskSubtasks = task2.subtasks.some((subtask) => subtask.kind === "task");
+    newSubtaskKind = hasFixSubtasks && (!hasTaskSubtasks || task2.status === "rework" || task2.status === "review") ? "fix" : "task";
     taskTitleEditor.SetText(task2.title);
     taskDescEditor.SetText(task2.description);
     fixesEditor.SetText("");
@@ -2140,8 +2145,10 @@ var init_default = plugin.defineWindow((ctx) => {
         ]));
       }
     }
-    const subtaskRows = task2.subtasks.map((subtask) => renderSubtaskRow(view, task2, subtask));
-    const subtasksHeader = sectionToggleHeader(view, key + "-subtasks-head", t("subtasksTitle"), total > 0 ? String(done) + "/" + String(total) : null, subtasksOpen, () => {
+    const visibleSubtasks = task2.subtasks.filter((subtask) => subtask.kind === newSubtaskKind);
+    const visibleDone = visibleSubtasks.filter((subtask) => subtask.status === "done").length;
+    const subtaskRows = visibleSubtasks.map((subtask) => renderSubtaskRow(view, task2, subtask));
+    const subtasksHeader = sectionToggleHeader(view, key + "-subtasks-head", t("subtasksTitle"), visibleSubtasks.length > 0 ? String(visibleDone) + "/" + String(visibleSubtasks.length) : null, subtasksOpen, () => {
       subtasksOpen = !subtasksOpen;
       fire();
     });
@@ -2193,7 +2200,11 @@ var init_default = plugin.defineWindow((ctx) => {
           })
         ]),
         ...subtaskRows,
-        subtaskRows.length === 0 ? ui.text(t("noSubtasks"), { key: key + "-subtasks-empty", size: 12, color: "text-weak" }) : null
+        subtaskRows.length === 0 ? ui.text(t("emptySubtaskKind." + newSubtaskKind), {
+          key: key + "-subtasks-empty",
+          size: 12,
+          color: "text-weak"
+        }) : null
       ]));
     } else {
       children.push(subtasksHeader);
