@@ -23,6 +23,7 @@ import {
   formatBoardText,
   formatNextText,
   formatTaskDetails,
+  taskHeading,
 } from "./format.ts"
 import { TodoRpc } from "./rpc.ts"
 import { TodoService } from "./service.ts"
@@ -281,16 +282,17 @@ export default Plugin.define({
       editor.add({
         name: "create",
         description:
-          "Create a new todo task in the current project. Only use when the user asks to add a task from chat. New tasks start in backlog. Priority defaults to medium; dueDate is YYYY-MM-DD or empty.",
+          "Create a new todo task in the current project. Only use when the user asks to add a task from chat. description is required; title is optional (leave empty when the user's text is enough as the description). Priority defaults to medium, status defaults to backlog; dueDate is YYYY-MM-DD or empty.",
         input: {
           type: "object",
           properties: {
-            title: { type: "string", description: "Short imperative task title." },
-            description: { type: "string", description: "Optional details." },
+            title: { type: "string", description: "Optional short title. May be omitted or empty; description is the main content." },
+            description: { type: "string", description: "Required task description: what needs to be done." },
             priority: { type: "string", enum: ["urgent", "high", "medium", "low"] },
             dueDate: { type: "string", description: "Due date YYYY-MM-DD, or empty for none." },
+            status: { type: "string", enum: ["backlog", "in_progress", "review", "rework", "done"] },
           },
-          required: ["title"],
+          required: ["description"],
           additionalProperties: false,
         },
         execute: async (input, context) =>
@@ -304,6 +306,7 @@ export default Plugin.define({
                   description: data.description,
                   priority: data.priority,
                   dueDate: data.dueDate,
+                  status: data.status,
                 },
                 "agent",
                 now,
@@ -321,8 +324,8 @@ export default Plugin.define({
           type: "object",
           properties: {
             taskId: { type: "string" },
-            title: { type: "string" },
-            description: { type: "string" },
+            title: { type: "string", description: "Optional; may be empty." },
+            description: { type: "string", description: "Required main content; must stay non-empty." },
             priority: { type: "string", enum: ["urgent", "high", "medium", "low"] },
             dueDate: { type: "string", description: "YYYY-MM-DD or empty string to clear." },
             status: { type: "string", enum: ["backlog", "in_progress", "review", "rework", "done"] },
@@ -555,7 +558,7 @@ export default Plugin.define({
             const { result } = await mutateForSession(context.sessionID, (draft, now) =>
               approveTask(draft, data.taskId, "agent", now),
             )
-            return `Task ${result.task.id} "${result.task.title}" is now done.`
+            return `Task ${result.task.id} "${taskHeading(result.task)}" is now done.`
           }),
       })
     })

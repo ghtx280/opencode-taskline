@@ -85,6 +85,70 @@ function formatDate(value: string): string {
   return parts[2] + "." + parts[1] + "." + parts[0]
 }
 
+const UK_MONTHS = [
+  "Січень",
+  "Лютий",
+  "Березень",
+  "Квітень",
+  "Травень",
+  "Червень",
+  "Липень",
+  "Серпень",
+  "Вересень",
+  "Жовтень",
+  "Листопад",
+  "Грудень",
+]
+const EN_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+]
+
+function taskHeadingText(task: Task): string {
+  if (task.title.trim()) return task.title.trim()
+  const firstLine = task.description.split(/\r?\n/).find((line) => line.trim()) ?? ""
+  return firstLine.trim() || t("untitled")
+}
+
+function descriptionPreview(description: string): string {
+  const compact = description.replace(/\s+/g, " ").trim()
+  return compact.length > 140 ? compact.slice(0, 137) + "…" : compact
+}
+
+function monthKeyFromDate(value: string): string {
+  return value && /^\d{4}-\d{2}/.test(value) ? value.slice(0, 7) : todayStr().slice(0, 7)
+}
+
+function shiftMonth(monthKey: string, delta: number): string {
+  const [yearText, monthText] = monthKey.split("-")
+  const year = Number(yearText) || new Date().getFullYear()
+  const month = Number(monthText) || 1
+  const date = new Date(year, month - 1 + delta, 1)
+  return String(date.getFullYear()) + "-" + pad2(date.getMonth() + 1)
+}
+
+function dateFromParts(year: number, month: number, day: number): string {
+  return String(year) + "-" + pad2(month) + "-" + pad2(day)
+}
+
+function monthLabel(monthKey: string): string {
+  const [yearText, monthText] = monthKey.split("-")
+  const year = Number(yearText) || new Date().getFullYear()
+  const month = Number(monthText) || 1
+  const names = currentLanguage === "uk" ? UK_MONTHS : EN_MONTHS
+  return (names[month - 1] ?? String(month)) + " " + String(year)
+}
+
 function formatActivityTime(at: number): string {
   const date = new Date(at)
   const today = todayStr()
@@ -150,11 +214,9 @@ export default plugin.defineWindow((ctx) => {
   const searchEditor = ctx.CreateEditor("")
   const taskTitleEditor = ctx.CreateEditor("")
   const taskDescEditor = ctx.CreateEditor("")
-  const taskDueEditor = ctx.CreateEditor("")
   const fixesEditor = ctx.CreateEditor("")
   const newTitleEditor = ctx.CreateEditor("")
   const newDescEditor = ctx.CreateEditor("")
-  const newDueEditor = ctx.CreateEditor("")
   const newSubtaskEditor = ctx.CreateEditor("")
 
   currentLanguage = normalizeLanguage(typeof App.Locale === "function" ? App.Locale() : "en")
@@ -177,13 +239,39 @@ export default plugin.defineWindow((ctx) => {
   let taskError = ""
   let doneOpen = false
   let showFixes = false
+  let createStatus: Status = "backlog"
   let createPriority: Priority = "medium"
+  let createDueDate = ""
+  let createCalendarOpen = false
+  let createCalMonth = todayStr().slice(0, 7)
+  let taskCalendarOpen = false
+  let taskCalMonth = todayStr().slice(0, 7)
   let newSubtaskKind: SubtaskKind = "task"
   let lastTaskUpdatedAt = 0
   let sidebarContribution: Contribution | null = null
 
   function fire(): void {
     changed.Fire()
+  }
+
+  // OpenCode Desktop issue #74815: view.Memo around ui.field must contain every
+  // editor's Version() in its memo key, otherwise the dialog field never takes focus
+  // or receives keystrokes. Keeping editor versions in the key fixes typing.
+  function dialogVersion(): string {
+    const editors = [
+      searchEditor,
+      taskTitleEditor,
+      taskDescEditor,
+      fixesEditor,
+      newTitleEditor,
+      newDescEditor,
+      newSubtaskEditor,
+    ]
+    return (
+      String(changed.Version()) +
+      ":" +
+      editors.map((editor) => String(editor.Version())).join(":")
+    )
   }
 
   try {
@@ -386,7 +474,6 @@ export default plugin.defineWindow((ctx) => {
     if (task.updatedAt === lastTaskUpdatedAt) return
     if (!taskTitleEditor.Focused()) taskTitleEditor.SetText(task.title)
     if (!taskDescEditor.Focused()) taskDescEditor.SetText(task.description)
-    if (!taskDueEditor.Focused()) taskDueEditor.SetText(task.dueDate ?? "")
     lastTaskUpdatedAt = task.updatedAt
   }
 
@@ -529,10 +616,13 @@ export default plugin.defineWindow((ctx) => {
   function openCreate(): void {
     screen = "create"
     taskError = ""
+    createStatus = "backlog"
     createPriority = "medium"
+    createDueDate = ""
+    createCalendarOpen = false
+    createCalMonth = todayStr().slice(0, 7)
     newTitleEditor.SetText("")
     newDescEditor.SetText("")
-    newDueEditor.SetText("")
     fire()
   }
 
@@ -543,26 +633,29 @@ export default plugin.defineWindow((ctx) => {
     screen = "task"
     taskError = ""
     showFixes = false
+    taskCalendarOpen = false
+    taskCalMonth = monthKeyFromDate(task.dueDate ?? "")
     taskTitleEditor.SetText(task.title)
     taskDescEditor.SetText(task.description)
-    taskDueEditor.SetText(task.dueDate ?? "")
     fixesEditor.SetText("")
     lastTaskUpdatedAt = task.updatedAt
     fire()
   }
 
   async function createTaskFromDraft(): Promise<void> {
-    const title = newTitleEditor.Text().trim()
-    if (!title) {
-      taskError = t("titleRequired")
+    const description = newDescEditor.Text().trim()
+    if (!description) {
+      taskError = t("descriptionRequired")
       fire()
       return
     }
+    const title = newTitleEditor.Text().trim()
     const next = await applyMutation("createTask", {
       title,
-      description: newDescEditor.Text(),
+      description,
       priority: createPriority,
-      dueDate: newDueEditor.Text().trim(),
+      dueDate: createDueDate,
+      status: createStatus,
     })
     if (!next) return
     screen = "board"
@@ -570,24 +663,27 @@ export default plugin.defineWindow((ctx) => {
     selectedTaskId = null
     newTitleEditor.SetText("")
     newDescEditor.SetText("")
-    newDueEditor.SetText("")
+    createStatus = "backlog"
     createPriority = "medium"
+    createDueDate = ""
+    createCalendarOpen = false
     fire()
   }
 
   async function saveTaskDetails(): Promise<void> {
     const task = selectedTask()
     if (!task) return
-    const title = taskTitleEditor.Text().trim()
-    if (!title) {
-      taskError = t("titleRequired")
+    const description = taskDescEditor.Text().trim()
+    if (!description) {
+      taskError = t("descriptionRequired")
       fire()
       return
     }
+    const title = taskTitleEditor.Text().trim()
     const next = await applyMutation("updateTask", {
       id: task.id,
       title,
-      description: taskDescEditor.Text(),
+      description,
     })
     if (!next) return
     const updated = selectedTask()
@@ -610,23 +706,14 @@ export default plugin.defineWindow((ctx) => {
     await applyMutation("updateTask", { id: task.id, priority })
   }
 
-  async function applyDue(): Promise<void> {
+  async function setDueQuick(value: string): Promise<void> {
     const task = selectedTask()
     if (!task) return
-    const dueDate = taskDueEditor.Text().trim()
-    const next = await applyMutation("updateTask", { id: task.id, dueDate })
+    const next = await applyMutation("updateTask", { id: task.id, dueDate: value })
     if (!next) return
-    const updated = selectedTask()
-    if (updated) {
-      taskDueEditor.SetText(updated.dueDate ?? "")
-      lastTaskUpdatedAt = updated.updatedAt
-    }
+    if (value) taskCalMonth = monthKeyFromDate(value)
+    taskCalendarOpen = false
     fire()
-  }
-
-  async function setDueQuick(value: string): Promise<void> {
-    taskDueEditor.SetText(value)
-    await applyDue()
   }
 
   async function approveCurrent(): Promise<void> {
@@ -796,26 +883,217 @@ export default plugin.defineWindow((ctx) => {
     return ui.text(label, { key, size: 11, color: "text-weak", weight: "medium" })
   }
 
-  function statusOptions(): UiSelectOption[] {
-    return STATUSES.map((status) => ({ value: status, label: statusLabel(status) }))
+  function choiceButtons(
+    view: View,
+    keyPrefix: string,
+    options: { value: string; label: string }[],
+    current: string,
+    disabled: boolean,
+    onSelect: (value: string) => void | Promise<void>,
+  ): UiNode {
+    return ui.row(
+      { key: keyPrefix, gap: 6, align: "center", wrap: true },
+      options.map((option) =>
+        ui.button({
+          key: keyPrefix + "-" + option.value,
+          text: option.label,
+          variant: option.value === current ? "primary" : "outline",
+          size: "small",
+          pressed: option.value === current,
+          disabled,
+          onPress: view.Handler(async () => {
+            await onSelect(option.value)
+          }),
+        }),
+      ),
+    )
   }
 
-  function priorityOptions(): UiSelectOption[] {
-    return PRIORITIES.map((priority) => ({ value: priority, label: priorityLabel(priority) }))
-  }
-
-  function subtaskStatusOptions(): UiSelectOption[] {
-    return (["backlog", "in_progress", "done"] as SubtaskStatus[]).map((status) => ({
-      value: status,
-      label: subtaskStatusLabel(status),
-    }))
-  }
-
-  function subtaskKindOptions(): UiSelectOption[] {
-    return [
-      { value: "task", label: t("kind.task") },
-      { value: "fix", label: t("kind.fix") },
+  function quickDateButtons(
+    view: View,
+    keyPrefix: string,
+    current: string,
+    disabled: boolean,
+    onPick: (value: string) => void | Promise<void>,
+  ): UiNode {
+    const today = todayStr()
+    const options = [
+      { value: today, label: t("dueToday") },
+      { value: addDaysStr(1), label: t("dueTomorrow") },
+      { value: addDaysStr(7), label: t("dueWeek") },
     ]
+    return ui.row(
+      { key: keyPrefix, gap: 6, align: "center", wrap: true },
+      [
+        ...options.map((option) =>
+          ui.button({
+            key: keyPrefix + "-" + option.value,
+            text: option.label,
+            variant: current === option.value ? "primary" : "outline",
+            size: "small",
+            pressed: current === option.value,
+            disabled,
+            onPress: view.Handler(async () => {
+              await onPick(option.value)
+            }),
+          }),
+        ),
+        ui.button({
+          key: keyPrefix + "-clear",
+          text: t("dueClear"),
+          variant: current === "" ? "primary" : "outline",
+          size: "small",
+          pressed: current === "",
+          disabled,
+          onPress: view.Handler(async () => {
+            await onPick("")
+          }),
+        }),
+      ],
+    )
+  }
+
+  function renderCalendar(
+    view: View,
+    keyPrefix: string,
+    monthKey: string,
+    selected: string,
+    disabled: boolean,
+    onPick: (value: string) => void | Promise<void>,
+    onChangeMonth: (monthKey: string) => void,
+  ): UiNode {
+    const [yearText, monthText] = monthKey.split("-")
+    const year = Number(yearText) || new Date().getFullYear()
+    const month = Number(monthText) || 1
+    const firstDay = new Date(year, month - 1, 1)
+    const daysInMonth = new Date(year, month, 0).getDate()
+    const offset = (firstDay.getDay() + 6) % 7
+    const weekdays =
+      currentLanguage === "uk" ? ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"] : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    const totalCells = offset + daysInMonth
+    const rowCount = Math.ceil(totalCells / 7)
+    const rows: UiNode[] = []
+    for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
+      const cells: UiNode[] = []
+      for (let col = 0; col < 7; col += 1) {
+        const day = rowIndex * 7 + col - offset + 1
+        if (day < 1 || day > daysInMonth) {
+          cells.push(ui.row({ key: keyPrefix + "-empty-" + String(rowIndex) + "-" + String(col), w: 34, h: 30 }))
+          continue
+        }
+        const value = dateFromParts(year, month, day)
+        const isSelected = value === selected
+        cells.push(
+          ui.button({
+            key: keyPrefix + "-day-" + value,
+            text: String(day),
+            variant: isSelected ? "primary" : "outline",
+            size: "small",
+            w: 34,
+            h: 30,
+            pressed: isSelected,
+            disabled,
+            onPress: view.Handler(async () => {
+              await onPick(value)
+            }),
+          }),
+        )
+      }
+      rows.push(ui.row({ key: keyPrefix + "-week-" + String(rowIndex), gap: 4, w: "full" }, cells))
+    }
+    return ui.col(
+      {
+        key: keyPrefix + "-root",
+        gap: 6,
+        w: "full",
+        fill: "surface-1",
+        border: "border-weak",
+        borderWidth: 1,
+        radius: 10,
+        pad: 10,
+      },
+      [
+        ui.row({ key: keyPrefix + "-head", gap: 6, align: "center", w: "full" }, [
+          ui.button({
+            key: keyPrefix + "-prev",
+            text: "‹",
+            label: t("prevMonth"),
+            variant: "outline",
+            size: "small",
+            w: 30,
+            disabled,
+            onPress: view.Handler(() => onChangeMonth(shiftMonth(monthKey, -1))),
+          }),
+          ui.text(monthLabel(monthKey), {
+            key: keyPrefix + "-label",
+            size: 12,
+            weight: "semibold",
+            color: "text-strong",
+            grow: 1,
+            textAlign: "center",
+          }),
+          ui.button({
+            key: keyPrefix + "-next",
+            text: "›",
+            label: t("nextMonth"),
+            variant: "outline",
+            size: "small",
+            w: 30,
+            disabled,
+            onPress: view.Handler(() => onChangeMonth(shiftMonth(monthKey, 1))),
+          }),
+        ]),
+        ui.row(
+          { key: keyPrefix + "-weekdays", gap: 4, w: "full" },
+          weekdays.map((name, index) =>
+            ui.text(name, {
+              key: keyPrefix + "-wd-" + String(index),
+              size: 10,
+              color: "text-weaker",
+              w: 34,
+              textAlign: "center",
+            }),
+          ),
+        ),
+        ...rows,
+      ],
+    )
+  }
+
+  function dueControls(
+    view: View,
+    keyPrefix: string,
+    selected: string,
+    calendarOpen: boolean,
+    calendarMonth: string,
+    disabled: boolean,
+    onPick: (value: string) => void | Promise<void>,
+    onToggleCalendar: () => void,
+    onChangeMonth: (monthKey: string) => void,
+  ): UiNode {
+    return ui.col({ key: keyPrefix + "-controls", gap: 8, w: "full" }, [
+      ui.row({ key: keyPrefix + "-selected-row", gap: 8, align: "center", wrap: true, w: "full" }, [
+        ui.text(selected ? formatDate(selected) : t("dueNotSet"), {
+          key: keyPrefix + "-selected",
+          size: 12,
+          color: selected ? "text-strong" : "text-weak",
+          weight: selected ? "medium" : "regular",
+        }),
+        ui.button({
+          key: keyPrefix + "-cal-toggle",
+          text: t("calendar") + (calendarOpen ? " ▴" : " ▾"),
+          variant: "outline",
+          size: "small",
+          pressed: calendarOpen,
+          disabled,
+          onPress: view.Handler(() => onToggleCalendar()),
+        }),
+      ]),
+      quickDateButtons(view, keyPrefix + "-quick", selected, disabled, onPick),
+      calendarOpen
+        ? renderCalendar(view, keyPrefix + "-cal", calendarMonth, selected, disabled, onPick, onChangeMonth)
+        : null,
+    ])
   }
 
   function renderProjectCard(view: View, project: ProjectItem): UiNode {
@@ -997,6 +1275,8 @@ export default plugin.defineWindow((ctx) => {
 
   function renderTaskCard(view: View, task: Task): UiNode {
     const key = "task-card-" + task.id
+    const heading = taskHeadingText(task)
+    const preview = task.title.trim() && task.description.trim() ? descriptionPreview(task.description) : ""
     const total = task.subtasks.length
     const done = task.subtasks.filter((subtask) => subtask.status === "done").length
     const overdue = !!task.dueDate && task.dueDate < todayStr() && task.status !== "done"
@@ -1033,13 +1313,13 @@ export default plugin.defineWindow((ctx) => {
         press: "surface-press",
         focusable: true,
         role: "button",
-        label: task.id + " " + task.title,
+        label: task.id + " " + heading,
         onPress: view.Handler(() => openTask(task.id)),
       },
       [
         ui.row({ key: key + "-head", w: "full", gap: 8, align: "start" }, [
           ui.text(task.id, { key: key + "-id", size: 11, color: "text-weaker", mono: true, minW: 36 }),
-          ui.text(task.title, {
+          ui.text(heading, {
             key: key + "-title",
             size: 13,
             weight: "medium",
@@ -1049,6 +1329,16 @@ export default plugin.defineWindow((ctx) => {
             minW: 0,
           }),
         ]),
+        preview
+          ? ui.text(preview, {
+              key: key + "-desc",
+              size: 11,
+              color: "text-weak",
+              wrap: true,
+              maxLines: 2,
+              truncate: true,
+            })
+          : null,
         ui.row({ key: key + "-chips", w: "full", gap: 6, align: "center", wrap: true }, chips),
       ],
     )
@@ -1165,13 +1455,15 @@ export default plugin.defineWindow((ctx) => {
   }
 
   function renderCreate(view: View): UiNode {
+    const statusChoices = STATUSES.map((status) => ({ value: status, label: statusLabel(status) }))
+    const priorityChoices = PRIORITIES.map((priority) => ({ value: priority, label: priorityLabel(priority) }))
     return ui.col({ key: "create-root", w: "full", gap: 12 }, [
       taskError ? errorBanner(view, "create-error", taskError) : null,
       ui.col(
         {
           key: "create-form",
           w: "full",
-          gap: 12,
+          gap: 14,
           fill: "surface-2",
           border: "border-weak",
           borderWidth: 1,
@@ -1180,89 +1472,69 @@ export default plugin.defineWindow((ctx) => {
         },
         [
           ui.col({ key: "create-title-col", gap: 4, w: "full" }, [
-            fieldLabel("create-title-label", t("fieldTitle")),
+            fieldLabel("create-title-label", t("fieldTitleOptional")),
             ui.field({
               key: "create-title-field",
               editor: newTitleEditor,
               placeholder: t("titlePlaceholder"),
               size: "normal",
-              grow: 1,
               w: "full",
-              onSubmit: view.Handler(async () => {
-                await createTaskFromDraft()
-              }),
             }),
           ]),
           ui.col({ key: "create-desc-col", gap: 4, w: "full" }, [
-            fieldLabel("create-desc-label", t("fieldDescription")),
+            fieldLabel("create-desc-label", t("fieldDescriptionRequired")),
             ui.field({
               key: "create-desc-field",
               editor: newDescEditor,
               placeholder: t("descPlaceholder"),
               multiline: true,
-              minH: 90,
+              minH: 110,
               w: "full",
             }),
           ]),
-          ui.row({ key: "create-meta-row", w: "full", gap: 12, align: "start", wrap: true }, [
-            ui.col({ key: "create-prio-col", gap: 4, minW: 150 }, [
-              fieldLabel("create-prio-label", t("fieldPriority")),
-              ui.select({
-                key: "create-prio-select",
-                value: createPriority,
-                options: priorityOptions(),
-                disabled: busy,
-                shrink: true,
-                onChange: view.Handler((event) => {
-                  const value = event.value
-                  if (value && (PRIORITIES as readonly string[]).includes(value)) {
-                    createPriority = value as Priority
-                    fire()
-                  }
-                }),
-              }),
-            ]),
-            ui.col({ key: "create-due-col", gap: 4, grow: 1, minW: 220 }, [
-              fieldLabel("create-due-label", t("fieldDue")),
-              ui.field({
-                key: "create-due-field",
-                editor: newDueEditor,
-                placeholder: t("duePlaceholder"),
-                size: "normal",
-                minW: 130,
-                w: 150,
-              }),
-              ui.row({ key: "create-due-quick", gap: 6, align: "center", wrap: true }, [
-                ui.button({
-                  key: "create-due-today",
-                  text: t("dueToday"),
-                  variant: "outline",
-                  size: "small",
-                  onPress: view.Handler(() => newDueEditor.SetText(todayStr())),
-                }),
-                ui.button({
-                  key: "create-due-tomorrow",
-                  text: t("dueTomorrow"),
-                  variant: "outline",
-                  size: "small",
-                  onPress: view.Handler(() => newDueEditor.SetText(addDaysStr(1))),
-                }),
-                ui.button({
-                  key: "create-due-week",
-                  text: t("dueWeek"),
-                  variant: "outline",
-                  size: "small",
-                  onPress: view.Handler(() => newDueEditor.SetText(addDaysStr(7))),
-                }),
-                ui.button({
-                  key: "create-due-clear",
-                  text: t("dueClear"),
-                  variant: "ghost",
-                  size: "small",
-                  onPress: view.Handler(() => newDueEditor.SetText("")),
-                }),
-              ]),
-            ]),
+          ui.col({ key: "create-status-col", gap: 6, w: "full" }, [
+            fieldLabel("create-status-label", t("fieldStatus")),
+            choiceButtons(view, "create-status", statusChoices, createStatus, busy, (value) => {
+              if ((STATUSES as readonly string[]).includes(value)) {
+                createStatus = value as Status
+                fire()
+              }
+            }),
+          ]),
+          ui.col({ key: "create-priority-col", gap: 6, w: "full" }, [
+            fieldLabel("create-priority-label", t("fieldPriority")),
+            choiceButtons(view, "create-priority", priorityChoices, createPriority, busy, (value) => {
+              if ((PRIORITIES as readonly string[]).includes(value)) {
+                createPriority = value as Priority
+                fire()
+              }
+            }),
+          ]),
+          ui.col({ key: "create-due-col", gap: 6, w: "full" }, [
+            fieldLabel("create-due-label", t("fieldDue")),
+            dueControls(
+              view,
+              "create-due",
+              createDueDate,
+              createCalendarOpen,
+              createCalMonth,
+              busy,
+              (value) => {
+                createDueDate = value
+                createCalendarOpen = false
+                if (value) createCalMonth = monthKeyFromDate(value)
+                fire()
+              },
+              () => {
+                createCalendarOpen = !createCalendarOpen
+                if (createCalendarOpen) createCalMonth = monthKeyFromDate(createDueDate || todayStr())
+                fire()
+              },
+              (monthKey) => {
+                createCalMonth = monthKey
+                fire()
+              },
+            ),
           ]),
           ui.row({ key: "create-actions", w: "full", gap: 8, align: "center", wrap: true }, [
             ui.button({
@@ -1335,13 +1607,16 @@ export default plugin.defineWindow((ctx) => {
 
   function renderSubtaskRow(view: View, task: Task, subtask: Subtask): UiNode {
     const key = "subtask-" + subtask.id
-    return ui.row(
+    const statusChoices = [
+      { value: "backlog", label: subtaskStatusLabel("backlog") },
+      { value: "in_progress", label: subtaskStatusLabel("in_progress") },
+      { value: "done", label: subtaskStatusLabel("done") },
+    ]
+    return ui.col(
       {
         key,
         w: "full",
-        gap: 8,
-        align: "center",
-        wrap: true,
+        gap: 6,
         fill: "surface-1",
         border: "border-weak",
         borderWidth: 1,
@@ -1349,49 +1624,43 @@ export default plugin.defineWindow((ctx) => {
         pad: 8,
       },
       [
-        ui.text(subtask.id, {
-          key: key + "-id",
-          size: 11,
-          color: "text-weaker",
-          mono: true,
-          minW: 44,
-        }),
-        chip(
-          key + "-kind",
-          kindLabel(subtask.kind),
-          subtask.kind === "fix" ? "status-warning" : "text-weak",
-          subtask.kind === "fix" ? "status-warning-bg" : "surface-2",
-        ),
-        ui.text(subtask.title, {
-          key: key + "-title",
-          size: 12,
-          color: subtask.status === "done" ? "text-weak" : "text-base",
-          wrap: true,
-          grow: 1,
-          minW: 120,
-        }),
-        ui.select({
-          key: key + "-status",
-          value: subtask.status,
-          options: subtaskStatusOptions(),
-          disabled: busy,
-          shrink: true,
-          onChange: view.Handler((event) => {
-            const value = event.value
-            if (value === "backlog" || value === "in_progress" || value === "done") {
-              if (value !== subtask.status) void changeSubtaskStatus(subtask.id, value)
-            }
+        ui.row({ key: key + "-head", w: "full", gap: 8, align: "center", wrap: true }, [
+          ui.text(subtask.id, {
+            key: key + "-id",
+            size: 11,
+            color: "text-weaker",
+            mono: true,
+            minW: 44,
           }),
-        }),
-        ui.button({
-          key: key + "-delete",
-          text: t("delete"),
-          variant: "ghost",
-          size: "small",
-          disabled: busy,
-          onPress: view.Handler(async () => {
-            await deleteSubtaskAction(subtask.id)
+          chip(
+            key + "-kind",
+            kindLabel(subtask.kind),
+            subtask.kind === "fix" ? "status-warning" : "text-weak",
+            subtask.kind === "fix" ? "status-warning-bg" : "surface-2",
+          ),
+          ui.text(subtask.title, {
+            key: key + "-title",
+            size: 12,
+            color: subtask.status === "done" ? "text-weak" : "text-base",
+            wrap: true,
+            grow: 1,
+            minW: 120,
           }),
+          ui.button({
+            key: key + "-delete",
+            text: t("delete"),
+            variant: "ghost",
+            size: "small",
+            disabled: busy,
+            onPress: view.Handler(async () => {
+              await deleteSubtaskAction(subtask.id)
+            }),
+          }),
+        ]),
+        choiceButtons(view, key + "-status", statusChoices, subtask.status, busy, async (value) => {
+          if (value !== subtask.status && (value === "backlog" || value === "in_progress" || value === "done")) {
+            await changeSubtaskStatus(subtask.id, value as SubtaskStatus)
+          }
         }),
       ],
     )
@@ -1412,9 +1681,16 @@ export default plugin.defineWindow((ctx) => {
       ])
     }
     const key = "task-detail-" + task.id
+    const heading = taskHeadingText(task)
     const total = task.subtasks.length
     const done = task.subtasks.filter((subtask) => subtask.status === "done").length
     const overdue = !!task.dueDate && task.dueDate < todayStr() && task.status !== "done"
+    const statusChoices = STATUSES.map((status) => ({ value: status, label: statusLabel(status) }))
+    const priorityChoices = PRIORITIES.map((priority) => ({ value: priority, label: priorityLabel(priority) }))
+    const kindChoices = [
+      { value: "task", label: kindLabel("task") },
+      { value: "fix", label: kindLabel("fix") },
+    ]
     const children: (UiNode | null)[] = []
     children.push(taskError ? errorBanner(view, key + "-error", taskError) : null)
     children.push(
@@ -1429,9 +1705,7 @@ export default plugin.defineWindow((ctx) => {
               overdue ? "status-danger-bg" : "surface-1",
             )
           : null,
-        total > 0
-          ? chip(key + "-sub-head", t("subtasksProgress", { done, total }), "text-weak")
-          : null,
+        total > 0 ? chip(key + "-sub-head", t("subtasksProgress", { done, total }), "text-weak") : null,
       ]),
     )
 
@@ -1440,7 +1714,7 @@ export default plugin.defineWindow((ctx) => {
         {
           key: key + "-main",
           w: "full",
-          gap: 12,
+          gap: 14,
           fill: "surface-2",
           border: "border-weak",
           borderWidth: 1,
@@ -1448,106 +1722,8 @@ export default plugin.defineWindow((ctx) => {
           pad: 14,
         },
         [
-          ui.row({ key: key + "-selects", w: "full", gap: 12, align: "start", wrap: true }, [
-            ui.col({ key: key + "-status-col", gap: 4, minW: 160, grow: 1 }, [
-              fieldLabel(key + "-status-label", t("fieldStatus")),
-              ui.select({
-                key: key + "-status-select",
-                value: task.status,
-                options: statusOptions(),
-                disabled: busy,
-                onChange: view.Handler(async (event) => {
-                  const value = event.value
-                  if (value && value !== task.status && (STATUSES as readonly string[]).includes(value)) {
-                    await changeTaskStatus(value as Status)
-                  }
-                }),
-              }),
-            ]),
-            ui.col({ key: key + "-prio-col", gap: 4, minW: 160, grow: 1 }, [
-              fieldLabel(key + "-prio-label", t("fieldPriority")),
-              ui.select({
-                key: key + "-prio-select",
-                value: task.priority,
-                options: priorityOptions(),
-                disabled: busy,
-                onChange: view.Handler(async (event) => {
-                  const value = event.value
-                  if (value && value !== task.priority && (PRIORITIES as readonly string[]).includes(value)) {
-                    await changeTaskPriority(value as Priority)
-                  }
-                }),
-              }),
-            ]),
-          ]),
-          ui.col({ key: key + "-due-col", gap: 4, w: "full" }, [
-            fieldLabel(key + "-due-label", t("fieldDue")),
-            ui.row({ key: key + "-due-row", w: "full", gap: 8, align: "center", wrap: true }, [
-              ui.field({
-                key: key + "-due-field",
-                editor: taskDueEditor,
-                placeholder: t("duePlaceholder"),
-                size: "normal",
-                w: 150,
-                minW: 130,
-                onSubmit: view.Handler(async () => {
-                  await applyDue()
-                }),
-              }),
-              ui.button({
-                key: key + "-due-apply",
-                text: t("applyDue"),
-                variant: "outline",
-                size: "small",
-                disabled: busy,
-                onPress: view.Handler(async () => {
-                  await applyDue()
-                }),
-              }),
-              ui.button({
-                key: key + "-due-today",
-                text: t("dueToday"),
-                variant: "outline",
-                size: "small",
-                disabled: busy,
-                onPress: view.Handler(async () => {
-                  await setDueQuick(todayStr())
-                }),
-              }),
-              ui.button({
-                key: key + "-due-tomorrow",
-                text: t("dueTomorrow"),
-                variant: "outline",
-                size: "small",
-                disabled: busy,
-                onPress: view.Handler(async () => {
-                  await setDueQuick(addDaysStr(1))
-                }),
-              }),
-              ui.button({
-                key: key + "-due-week",
-                text: t("dueWeek"),
-                variant: "outline",
-                size: "small",
-                disabled: busy,
-                onPress: view.Handler(async () => {
-                  await setDueQuick(addDaysStr(7))
-                }),
-              }),
-              ui.button({
-                key: key + "-due-clear",
-                text: t("dueClear"),
-                variant: "ghost",
-                size: "small",
-                disabled: busy,
-                onPress: view.Handler(async () => {
-                  await setDueQuick("")
-                }),
-              }),
-            ]),
-          ]),
           ui.col({ key: key + "-title-col", gap: 4, w: "full" }, [
-            fieldLabel(key + "-title-label", t("fieldTitle")),
+            fieldLabel(key + "-title-label", t("fieldTitleOptional")),
             ui.field({
               key: key + "-title-field",
               editor: taskTitleEditor,
@@ -1560,15 +1736,54 @@ export default plugin.defineWindow((ctx) => {
             }),
           ]),
           ui.col({ key: key + "-desc-col", gap: 4, w: "full" }, [
-            fieldLabel(key + "-desc-label", t("fieldDescription")),
+            fieldLabel(key + "-desc-label", t("fieldDescriptionRequired")),
             ui.field({
               key: key + "-desc-field",
               editor: taskDescEditor,
               placeholder: t("descPlaceholder"),
               multiline: true,
-              minH: 90,
+              minH: 110,
               w: "full",
             }),
+          ]),
+          ui.col({ key: key + "-status-col", gap: 6, w: "full" }, [
+            fieldLabel(key + "-status-label", t("fieldStatus")),
+            choiceButtons(view, key + "-status", statusChoices, task.status, busy, async (value) => {
+              if (value !== task.status && (STATUSES as readonly string[]).includes(value)) {
+                await changeTaskStatus(value as Status)
+              }
+            }),
+          ]),
+          ui.col({ key: key + "-priority-col", gap: 6, w: "full" }, [
+            fieldLabel(key + "-priority-label", t("fieldPriority")),
+            choiceButtons(view, key + "-priority", priorityChoices, task.priority, busy, async (value) => {
+              if (value !== task.priority && (PRIORITIES as readonly string[]).includes(value)) {
+                await changeTaskPriority(value as Priority)
+              }
+            }),
+          ]),
+          ui.col({ key: key + "-due-col", gap: 6, w: "full" }, [
+            fieldLabel(key + "-due-label", t("fieldDue")),
+            dueControls(
+              view,
+              key + "-due",
+              task.dueDate ?? "",
+              taskCalendarOpen,
+              taskCalMonth,
+              busy,
+              async (value) => {
+                await setDueQuick(value)
+              },
+              () => {
+                taskCalendarOpen = !taskCalendarOpen
+                if (taskCalendarOpen) taskCalMonth = monthKeyFromDate(task.dueDate || todayStr())
+                fire()
+              },
+              (monthKey) => {
+                taskCalMonth = monthKey
+                fire()
+              },
+            ),
           ]),
           ui.row({ key: key + "-actions", w: "full", gap: 8, align: "center", wrap: true }, [
             ui.button({
@@ -1740,20 +1955,6 @@ export default plugin.defineWindow((ctx) => {
                 await addSubtaskFromEditor()
               }),
             }),
-            ui.select({
-              key: key + "-subtasks-kind",
-              value: newSubtaskKind,
-              options: subtaskKindOptions(),
-              disabled: busy,
-              shrink: true,
-              onChange: view.Handler((event) => {
-                const value = event.value
-                if (value === "task" || value === "fix") {
-                  newSubtaskKind = value
-                  fire()
-                }
-              }),
-            }),
             ui.button({
               key: key + "-subtasks-add-btn",
               text: t("add"),
@@ -1763,6 +1964,15 @@ export default plugin.defineWindow((ctx) => {
               onPress: view.Handler(async () => {
                 await addSubtaskFromEditor()
               }),
+            }),
+          ]),
+          ui.col({ key: key + "-subtasks-kind-col", gap: 6, w: "full" }, [
+            fieldLabel(key + "-subtasks-kind-label", t("fieldKind")),
+            choiceButtons(view, key + "-subtasks-kind", kindChoices, newSubtaskKind, busy, (value) => {
+              if (value === "task" || value === "fix") {
+                newSubtaskKind = value
+                fire()
+              }
             }),
           ]),
           ...subtaskRows,
@@ -1776,31 +1986,28 @@ export default plugin.defineWindow((ctx) => {
     const recentActivity = task.activity.slice(-10).reverse()
     if (recentActivity.length > 0) {
       const activityRows = recentActivity.map((entry, index) =>
-        ui.row(
-          { key: key + "-act-" + String(index), w: "full", gap: 8, align: "start" },
-          [
-            ui.text(formatActivityTime(entry.at), {
-              key: key + "-act-" + String(index) + "-time",
-              size: 11,
-              color: "text-weaker",
-              mono: true,
-              minW: 78,
-            }),
-            ui.text(t(("actor." + entry.actor) as MessageKey), {
-              key: key + "-act-" + String(index) + "-actor",
-              size: 11,
-              color: "text-weak",
-              minW: 52,
-            }),
-            ui.text(activityText(entry), {
-              key: key + "-act-" + String(index) + "-text",
-              size: 12,
-              color: "text-base",
-              wrap: true,
-              grow: 1,
-            }),
-          ],
-        ),
+        ui.row({ key: key + "-act-" + String(index), w: "full", gap: 8, align: "start" }, [
+          ui.text(formatActivityTime(entry.at), {
+            key: key + "-act-" + String(index) + "-time",
+            size: 11,
+            color: "text-weaker",
+            mono: true,
+            minW: 78,
+          }),
+          ui.text(t(("actor." + entry.actor) as MessageKey), {
+            key: key + "-act-" + String(index) + "-actor",
+            size: 11,
+            color: "text-weak",
+            minW: 52,
+          }),
+          ui.text(activityText(entry), {
+            key: key + "-act-" + String(index) + "-text",
+            size: 12,
+            color: "text-base",
+            wrap: true,
+            grow: 1,
+          }),
+        ]),
       )
       children.push(
         ui.col(
@@ -1886,16 +2093,16 @@ export default plugin.defineWindow((ctx) => {
     id: DIALOG_ID,
     title: t("dialogTitle"),
     size: "x-large",
-    render: (view) => view.Memo("todo-dialog-root", String(changed.Version()), () => renderDialog(view)),
+    render: (view) => view.Memo("todo-dialog-root", dialogVersion(), () => renderDialog(view)),
   })
 
   ctx.AddCommand({
-    id: "todo",
+    id: "tasks",
     title: t("commandTitle"),
     description: t("commandDescription"),
-    keywords: "todo туду задачі tasks backlog board дошка",
+    keywords: "tasks todo туду задачі backlog board дошка",
     group: t("commandGroup"),
-    slash: { name: "todo", arguments: true },
+    slash: { name: "tasks", arguments: true },
     run: () => openTodo(),
   })
 

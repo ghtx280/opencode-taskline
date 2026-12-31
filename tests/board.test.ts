@@ -23,8 +23,8 @@ import { buildContextBlock, formatBoardText, formatNextText } from "../src/forma
 describe("board tasks", () => {
   test("creates tasks with sequential ids and defaults", () => {
     const board = createEmptyBoard("p1")
-    const a = createTask(board, { title: "  First task  " }, "user", 1000)
-    const b = createTask(board, { title: "Second", priority: "urgent", dueDate: "2026-01-05" }, "agent", 2000)
+    const a = createTask(board, { description: "Test details", title: "  First task  " }, "user", 1000)
+    const b = createTask(board, { description: "Test details", title: "Second", priority: "urgent", dueDate: "2026-01-05" }, "agent", 2000)
     expect(a.id).toBe("T-1")
     expect(a.title).toBe("First task")
     expect(a.status).toBe("backlog")
@@ -44,17 +44,17 @@ describe("board tasks", () => {
 
   test("sorts by priority then due date then manual order", () => {
     const board = createEmptyBoard("p1")
-    const low = createTask(board, { title: "low", priority: "low", dueDate: "2026-01-01" }, "user", 1)
-    const highLate = createTask(board, { title: "high late", priority: "high", dueDate: "2026-02-01" }, "user", 2)
-    const highNoDue = createTask(board, { title: "high none", priority: "high" }, "user", 3)
-    const highSoon = createTask(board, { title: "high soon", priority: "high", dueDate: "2026-01-10" }, "user", 4)
-    const urgent = createTask(board, { title: "urgent", priority: "urgent", dueDate: "2026-03-01" }, "user", 5)
+    const low = createTask(board, { description: "Test details", title: "low", priority: "low", dueDate: "2026-01-01" }, "user", 1)
+    const highLate = createTask(board, { description: "Test details", title: "high late", priority: "high", dueDate: "2026-02-01" }, "user", 2)
+    const highNoDue = createTask(board, { description: "Test details", title: "high none", priority: "high" }, "user", 3)
+    const highSoon = createTask(board, { description: "Test details", title: "high soon", priority: "high", dueDate: "2026-01-10" }, "user", 4)
+    const urgent = createTask(board, { description: "Test details", title: "urgent", priority: "urgent", dueDate: "2026-03-01" }, "user", 5)
     expect(sortTasks(board.tasks).map((t) => t.id)).toEqual([urgent.id, highSoon.id, highLate.id, highNoDue.id, low.id])
   })
 
   test("update changes status, priority and due with activity", () => {
     const board = createEmptyBoard("p1")
-    const task = createTask(board, { title: "Task" }, "user", 10)
+    const task = createTask(board, { description: "Test details", title: "Task" }, "user", 10)
     updateTask(board, task.id, { status: "in_progress", priority: "urgent", dueDate: "2026-01-03" }, "user", 20)
     expect(task.status).toBe("in_progress")
     expect(task.priority).toBe("urgent")
@@ -67,16 +67,42 @@ describe("board tasks", () => {
 
   test("deleteTask removes a task", () => {
     const board = createEmptyBoard("p1")
-    const task = createTask(board, { title: "Task" }, "user", 10)
+    const task = createTask(board, { description: "Test details", title: "Task" }, "user", 10)
     deleteTask(board, task.id, 20)
     expect(board.tasks).toHaveLength(0)
+  })
+
+  test("description is required, title is optional and initial status is supported", () => {
+    const board = createEmptyBoard("p1")
+    expect(() => createTask(board, { title: "Only title" }, "user", 1)).toThrow(TodoError)
+    const task = createTask(board, { description: "  Only description  " }, "user", 2)
+    expect(task.id).toBe("T-1")
+    expect(task.title).toBe("")
+    expect(task.description).toBe("Only description")
+    expect(task.status).toBe("backlog")
+    expect(task.priority).toBe("medium")
+    const started = createTask(board, { description: "Already reviewing", status: "review", title: "" }, "user", 3)
+    expect(started.status).toBe("review")
+    expect(started.submittedAt).toBe(3)
+    expect(started.title).toBe("")
+    expect(() => updateTask(board, task.id, { description: "   " }, "user", 4)).toThrow(TodoError)
+    updateTask(board, task.id, { title: "   " }, "user", 5)
+    expect(task.title).toBe("")
+  })
+
+  test("formatting uses the description when title is empty", () => {
+    const board = createEmptyBoard("p1")
+    const task = createTask(board, { description: "First line of description\nSecond line" }, "user", 1)
+    expect(formatBoardText(board, "proj")).toContain("First line of description")
+    expect(formatNextText(board, "proj")).toContain('Next task: T-1 "First line of description"')
+    expect(task.title).toBe("")
   })
 })
 
 describe("workflow", () => {
   test("backlog -> in_progress -> review -> done with approval only on review", () => {
     const board = createEmptyBoard("p1")
-    const task = createTask(board, { title: "Implement feature", priority: "high" }, "user", 10)
+    const task = createTask(board, { description: "Test details", title: "Implement feature", priority: "high" }, "user", 10)
     expect(() => approveTask(board, task.id, "agent", 15)).toThrow(TodoError)
     expect(startTask(board, task.id, "ses_1", "agent", 20).task.status).toBe("in_progress")
     expect(startTask(board, task.id, "ses_1", "agent", 21).already).toBe(true)
@@ -89,7 +115,7 @@ describe("workflow", () => {
 
   test("rework fixes are done one by one and parent returns to review automatically", () => {
     const board = createEmptyBoard("p1")
-    const task = createTask(board, { title: "Feature", priority: "high" }, "user", 10)
+    const task = createTask(board, { description: "Test details", title: "Feature", priority: "high" }, "user", 10)
     startTask(board, task.id, "ses_1", "agent", 20)
     submitTask(board, task.id, "delivered", "ses_1", "agent", 30)
     const changes = requestChanges(board, task.id, ["Fix typo", "Add tests"], "user", 40)
@@ -112,7 +138,7 @@ describe("workflow", () => {
 
   test("adding open fix to done/review task reopens as rework; completing it returns to review", () => {
     const board = createEmptyBoard("p1")
-    const task = createTask(board, { title: "Feature" }, "user", 10)
+    const task = createTask(board, { description: "Test details", title: "Feature" }, "user", 10)
     startTask(board, task.id, null, "agent", 20)
     submitTask(board, task.id, null, null, "agent", 30)
     approveTask(board, task.id, "agent", 40)
@@ -125,7 +151,7 @@ describe("workflow", () => {
 
   test("adding open ordinary subtask reopens review/done as in_progress", () => {
     const board = createEmptyBoard("p1")
-    const task = createTask(board, { title: "Feature" }, "user", 10)
+    const task = createTask(board, { description: "Test details", title: "Feature" }, "user", 10)
     startTask(board, task.id, null, "agent", 20)
     submitTask(board, task.id, null, null, "agent", 30)
     const sub = addSubtask(board, task.id, { title: "More work" }, "user", 40)
@@ -140,7 +166,7 @@ describe("workflow", () => {
 
   test("reopening a done subtask on done task reopens parent as rework for fixes", () => {
     const board = createEmptyBoard("p1")
-    const task = createTask(board, { title: "Feature" }, "user", 10)
+    const task = createTask(board, { description: "Test details", title: "Feature" }, "user", 10)
     const fix = addSubtask(board, task.id, { title: "Fix", kind: "fix" }, "user", 11)
     completeSubtask(board, task.id, fix.id, "agent", 12)
     updateTask(board, task.id, { status: "done" }, "user", 13)
@@ -153,7 +179,7 @@ describe("workflow", () => {
 
   test("deleting last open fix returns rework task to review", () => {
     const board = createEmptyBoard("p1")
-    const task = createTask(board, { title: "Feature" }, "user", 10)
+    const task = createTask(board, { description: "Test details", title: "Feature" }, "user", 10)
     startTask(board, task.id, null, "agent", 20)
     submitTask(board, task.id, null, null, "agent", 30)
     const changes = requestChanges(board, task.id, ["Fix A"], "user", 40)
@@ -167,9 +193,9 @@ describe("workflow", () => {
 describe("next task selection", () => {
   test("continues in_progress first, else picks highest priority earliest due", () => {
     const board = createEmptyBoard("p1")
-    const a = createTask(board, { title: "Low later", priority: "low", dueDate: "2026-02-01" }, "user", 1)
-    const b = createTask(board, { title: "High sooner", priority: "high", dueDate: "2026-01-10" }, "user", 2)
-    const c = createTask(board, { title: "High later", priority: "high", dueDate: "2026-01-20" }, "user", 3)
+    const a = createTask(board, { description: "Test details", title: "Low later", priority: "low", dueDate: "2026-02-01" }, "user", 1)
+    const b = createTask(board, { description: "Test details", title: "High sooner", priority: "high", dueDate: "2026-01-10" }, "user", 2)
+    const c = createTask(board, { description: "Test details", title: "High later", priority: "high", dueDate: "2026-01-20" }, "user", 3)
     expect(nextTask(board)?.task.id).toBe(b.id)
     updateTask(board, a.id, { status: "in_progress" }, "user", 4)
     expect(nextTask(board)?.task.id).toBe(a.id)
@@ -181,7 +207,7 @@ describe("next task selection", () => {
 
   test("rework with open fixes returns fix mode", () => {
     const board = createEmptyBoard("p1")
-    const task = createTask(board, { title: "Feature", priority: "urgent" }, "user", 10)
+    const task = createTask(board, { description: "Test details", title: "Feature", priority: "urgent" }, "user", 10)
     startTask(board, task.id, null, "agent", 20)
     submitTask(board, task.id, null, null, "agent", 30)
     requestChanges(board, task.id, ["Fix A", "Fix B"], "user", 40)
@@ -196,8 +222,8 @@ describe("formatting", () => {
   test("context block is empty for empty board and ordered otherwise", () => {
     const board = createEmptyBoard("p1")
     expect(buildContextBlock(board, "proj")).toBe("")
-    const low = createTask(board, { title: "Later", priority: "low", dueDate: "2026-03-01" }, "user", 1)
-    const high = createTask(board, { title: "Soon", priority: "high", dueDate: "2026-01-01" }, "user", 2)
+    const low = createTask(board, { description: "Test details", title: "Later", priority: "low", dueDate: "2026-03-01" }, "user", 1)
+    const high = createTask(board, { description: "Test details", title: "Soon", priority: "high", dueDate: "2026-01-01" }, "user", 2)
     const block = buildContextBlock(board, "proj")
     expect(block).toContain("Todo board workflow")
     expect(block.indexOf("T-2")).toBeLessThan(block.indexOf("T-1"))

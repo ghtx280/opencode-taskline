@@ -45,7 +45,7 @@ describe("TodoService storage", () => {
     expect((await b.readBoard("p1", meta)).tasks).toHaveLength(0)
 
     // a creates a task; b must see it immediately despite its earlier empty read
-    const created = await a.mutate("p1", meta, (board, now) => createTask(board, { title: "Shared task" }, "user", now))
+    const created = await a.mutate("p1", meta, (board, now) => createTask(board, { description: "Test details", title: "Shared task" }, "user", now))
     expect(created.board.tasks.map((task) => task.id)).toEqual(["T-1"])
     const fromB = await b.readBoard("p1", meta)
     expect(fromB.tasks.map((task) => task.title)).toEqual(["Shared task"])
@@ -70,7 +70,7 @@ describe("TodoService storage", () => {
     expect(await storage.get("board:p_empty")).toBeUndefined()
     expect(await service.listProjects()).toEqual([])
 
-    await service.mutate("p_empty", meta, (board, now) => createTask(board, { title: "One" }, "user", now))
+    await service.mutate("p_empty", meta, (board, now) => createTask(board, { description: "Test details", title: "One" }, "user", now))
     expect(await storage.get("board:p_empty")).toBeDefined()
 
     await service.mutate("p_empty", meta, (board, now) => {
@@ -89,7 +89,7 @@ describe("TodoService storage", () => {
     const service = new TodoService(storage, (projectId) => {
       events.push(projectId)
     })
-    await service.mutate("p2", undefined, (board, now) => createTask(board, { title: "Evented" }, "user", now))
+    await service.mutate("p2", undefined, (board, now) => createTask(board, { description: "Test details", title: "Evented" }, "user", now))
     expect(events).toEqual(["p2"])
   })
 })

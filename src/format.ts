@@ -18,12 +18,18 @@ function subtaskKindLabel(kind: SubtaskKind): string {
   return kind === "fix" ? "fix" : "task"
 }
 
+export function taskHeading(task: Task): string {
+  if (task.title.trim()) return task.title.trim()
+  const firstLine = task.description.split(/\r?\n/).find((line) => line.trim()) ?? ""
+  return firstLine.trim() || "(no title)"
+}
+
 export function formatTaskLine(task: Task, options?: { includeStatus?: boolean }): string {
   const total = task.subtasks.length
   const done = task.subtasks.filter((subtask) => subtask.status === "done").length
   const parts = [
     `[${task.id}]`,
-    task.title,
+    taskHeading(task),
     `priority=${priorityLabel(task.priority)}`,
   ]
   if (options?.includeStatus !== false) parts.push(`status=${task.status}`)
@@ -38,7 +44,7 @@ export function formatSubtaskLine(subtask: Subtask): string {
 
 export function formatTaskDetails(task: Task): string {
   const lines: string[] = []
-  lines.push(`${task.id}: ${task.title}`)
+  lines.push(`${task.id}: ${taskHeading(task)}`)
   lines.push(
     `Status: ${task.status} | Priority: ${task.priority} | Due: ${task.dueDate ?? "none"} | Subtasks: ${
       task.subtasks.filter((s) => s.status === "done").length
@@ -152,7 +158,7 @@ export function buildContextBlock(board: Board, projectLabel: string): string {
       task.subtasks.length > 0
         ? `; subtasks ${task.subtasks.filter((s) => s.status === "done").length}/${task.subtasks.length}`
         : ""
-    lines.push(`- ${task.id} [${task.status} | ${task.priority} | ${due}${subtaskSummary}] ${task.title}`)
+    lines.push(`- ${task.id} [${task.status} | ${task.priority} | ${due}${subtaskSummary}] ${taskHeading(task)}`)
     const openSubs = task.subtasks.filter((subtask) => subtask.status !== "done")
     if (openSubs.length > 0 && (task.status === "rework" || task.status === "in_progress")) {
       for (const subtask of openSubs) {
@@ -176,7 +182,7 @@ export function formatNextText(board: Board, projectLabel: string): string {
   if (result.mode === "fix" && result.subtask) {
     const fix = result.subtask
     lines.push(
-      `Project: ${projectLabel}\nNext: task ${task.id} "${task.title}" is ${task.status} with open fixes. Work on fix ${fix.id} "${fix.title}" next.`,
+      `Project: ${projectLabel}\nNext: task ${task.id} "${taskHeading(task)}" is ${task.status} with open fixes. Work on fix ${fix.id} "${fix.title}" next.`,
     )
     lines.push(
       `Call todo_start_subtask(taskId="${task.id}", subtaskId="${fix.id}") before editing code, do only this fix, then call todo_complete_subtask(taskId="${task.id}", subtaskId="${fix.id}").`,
@@ -189,11 +195,11 @@ export function formatNextText(board: Board, projectLabel: string): string {
     }
   } else if (result.mode === "resume") {
     lines.push(
-      `Project: ${projectLabel}\nTask ${task.id} "${task.title}" is already in_progress. Continue it (todo_start is idempotent if you need to claim it again) and call todo_submit(taskId="${task.id}", summary=...) when finished.`,
+      `Project: ${projectLabel}\nTask ${task.id} "${taskHeading(task)}" is already in_progress. Continue it (todo_start is idempotent if you need to claim it again) and call todo_submit(taskId="${task.id}", summary=...) when finished.`,
     )
   } else {
     lines.push(
-      `Project: ${projectLabel}\nNext task: ${task.id} "${task.title}" (priority ${task.priority}, due ${task.dueDate ?? "none"}, status ${task.status}).`,
+      `Project: ${projectLabel}\nNext task: ${task.id} "${taskHeading(task)}" (priority ${task.priority}, due ${task.dueDate ?? "none"}, status ${task.status}).`,
     )
     lines.push(
       `Call todo_start(taskId="${task.id}") before editing code, do the work, then call todo_submit(taskId="${task.id}", summary=...).`,

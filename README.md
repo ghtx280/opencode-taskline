@@ -1,21 +1,23 @@
-# opencode-todo-flow
+# Tasks (opencode-todo-flow)
 
-A Linear-style, project-scoped todo board for **OpenCode Desktop** with a real agent workflow: priorities, due dates, subtasks, review, rework fixes and explicit user approval.
+A Linear-style, project-scoped task board for **OpenCode Desktop** with a real agent workflow: priorities, due dates, subtasks, review, rework fixes and explicit user approval.
 
-> Working name: `opencode-todo-flow`. Made for OpenCode 2 / Desktop plugin contract `1.22` (tested on OpenCode Desktop 2.7.0).
+The visible name in OpenCode is **Tasks**. Working package name: `opencode-todo-flow`. Made for OpenCode 2 / Desktop plugin contract `1.22` (tested on OpenCode Desktop 2.7.0).
 
 ## What it does
 
-- **Todo item in the sidebar**, right under Memory. Click it (or run `/todo`) to open the board in a modal.
+- **Tasks item in the sidebar**, right under Memory (in English it is always **Tasks**). Click it or run **`/tasks`** to open the modal.
 - **Projects are first-class**: a task belongs to an OpenCode project.
   - When a session is open, the modal opens that session's project board immediately.
   - On Home (no session), or via **← Projects**, you get the project picker with every OpenCode project and task counters.
 - **Linear-like tasks**:
-  - statuses: `backlog`, `in_progress`, `review`, `rework`, `done` (labels are localized in the UI);
+  - statuses: `backlog`, `in_progress`, `review`, `rework`, `done` (localized labels in the UI);
   - priorities: `urgent`, `high`, `medium`, `low`;
-  - due date (`YYYY-MM-DD`) with Today / Tomorrow / +7 days / Clear presets and overdue highlighting;
-  - subtasks and review **fixes** (separate kinds, each with its own status `backlog` / `in_progress` / `done`);
-  - description, activity history, manual status/priority/due/editing from the GUI.
+  - due date (`YYYY-MM-DD`) chosen by **buttons**: Today / Tomorrow / +7 days / No due date, plus an **inline button calendar** with month navigation; overdue tasks are highlighted;
+  - **description is required, title is optional** — the minimum to create a task is just the description;
+  - subtasks and review **fixes** (separate kinds, each with statuses `backlog` / `in_progress` / `done`);
+  - all task form controls are stacked in **one column**: title (optional) → description (required) → status → priority → due date; choices are **buttons**, not dropdowns;
+  - activity history, manual status/priority/due/edit/delete (with confirmation).
 - **Board ordering**: priority first (`urgent > high > medium > low`), then due date (earliest first, no due last), then manual order. The same ordering is used for the list, for the agent and for `todo_next`.
 - **Review / rework flow**:
   - A task on review waits for you. You can approve it into Done or send it back to rework with a list of fixes (one line = one fix subtask).
@@ -32,8 +34,8 @@ The server part registers 12 tools in the `todo` namespace (shown in OpenCode as
 | `todo_list` | List project tasks in priority/due order (optionally include done). |
 | `todo_next` | Pick the next task: continue an `in_progress` task, otherwise the highest-priority / earliest-due backlog or rework task; for rework with open fixes, returns the next fix. |
 | `todo_get` | Show one task with description, subtasks/fixes and recent activity. |
-| `todo_create` | Create a task in the current project from chat. |
-| `todo_update` | Edit title/description/priority/due date or manually override status (done is refused). |
+| `todo_create` | Create a task in the current project from chat. `description` is required; `title` and `status` are optional. |
+| `todo_update` | Edit title/description/priority/due date or manually override status (empty description and status `done` are refused). |
 | `todo_start` | Claim a backlog/rework task and move it to `in_progress`. |
 | `todo_submit` | Move an in-progress task with no open subtasks into `review`. |
 | `todo_request_changes` | Move a task to `rework` and create one fix subtask per entry in `fixes`. |
@@ -44,7 +46,7 @@ The server part registers 12 tools in the `todo` namespace (shown in OpenCode as
 
 Additionally, before model calls the plugin injects a compact system context block with the workflow rules and the current project's active tasks (ordered by priority then due date), so the agent always knows what to do next without any `AGENTS.md` setup.
 
-You don't need to name the task id when talking to the agent: ask "do the next task from the todo list" and it calls `todo_next`, claims the task with `todo_start`, submits it to review with `todo_submit`, etc. If you reject it, tell the agent what to fix or use the **Request changes** button in the modal.
+You don't need to name the task id when talking to the agent: ask "do the next task from the task list" and it calls `todo_next`, claims the task with `todo_start`, submits it to review with `todo_submit`, etc. If you reject it, tell the agent what to fix or use the **Request changes** button in the modal.
 
 ## Install
 
@@ -65,17 +67,25 @@ or, once the package is on npm:
 opencode plugin add opencode-todo-flow
 ```
 
-The OpenCode Desktop app asks to enable **Todo Flow** the first time (it needs the `server-rpc` capability). After that the **Todo** item appears in the sidebar under **Memory**.
+The OpenCode Desktop app asks to enable **Tasks** the first time (it needs the `server-rpc` capability). After that the **Tasks** item appears in the sidebar under **Memory**.
 
 ## Usage
 
-- **Sidebar → Todo** or **`/todo`** opens the modal.
-- **New task**: title, description, priority, due date (quick presets).
-- Click a task to open details: status/priority selects, due date editor + presets, title/description save, subtasks & fixes, activity log, delete (with confirmation).
+- **Sidebar → Tasks** or **`/tasks`** opens the modal.
+- **New task**: title (optional), description (required), then pick status, priority and due date with buttons / inline calendar. Creating a task with only the description works (defaults: backlog, medium priority, no due date).
+- Click a task to open details: the same single-column form (title, description, status buttons, priority buttons, due buttons + calendar), subtasks & fixes with button statuses, activity log, delete (with confirmation).
 - **Review**: "✓ Looks good — Done" or "Request changes" with one fix per line.
 - **Rework**: fix subtasks are shown with their statuses; changes made by the agent update the open modal live.
 - **← Projects**: switch to another project or open a board from Home.
 - In chat: ask the agent to do the next task, or add/edit a task in words. The agent sees the board automatically.
+
+## Known issues / notes
+
+See [`docs/KNOWN-ISSUES.md`](docs/KNOWN-ISSUES.md). In particular:
+
+- OpenCode Desktop issue [#74815](https://github.com/anomalyco/opencode/issues/74815): `view.Memo` around `ui.field` must include `editor.Version()` in the version key, otherwise dialog text fields never focus and cannot be typed into. Our dialog memo key (`dialogVersion()` in `gui/init.ts`) includes the versions of every editor.
+- The GUI plugin API has no native date/calendar picker widget, so due dates use button presets + an inline button calendar.
+- The server plugin can load in multiple locations/instances; `TodoService` always reads `ctx.storage` as the source of truth.
 
 ## Data & safety
 
@@ -97,8 +107,9 @@ Layout:
 - `src/rpc.ts` — RPC contract (`opencode-todo-flow`): `projects`, `board`, task/subtask mutations, `changed` event.
 - `src/index.ts` — server plugin: tools, context injection hook, RPC handlers.
 - `src/format.ts` — agent-facing text formatting.
-- `gui/init.ts`, `gui/i18n.ts` — Desktop GUI half (sidebar item, `/todo` command, modal); bundled to `gui/init.js` with `npm run build:gui`.
+- `gui/init.ts`, `gui/i18n.ts` — Desktop GUI half (sidebar item, `/tasks` command, modal); bundled to `gui/init.js` with `npm run build:gui`.
 - `tests/` — board workflow tests and multi-instance storage tests.
+- `docs/KNOWN-ISSUES.md` — recorded Desktop/API pitfalls, including #74815.
 
 The GUI types come from `@opencode/plugin/gui-experimental/tsconfig.json`; the server part targets OpenCode's `@opencode/plugin` v2 Promise API and `@opencode/plugin/rpc`.
 

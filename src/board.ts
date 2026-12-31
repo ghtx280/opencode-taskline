@@ -152,6 +152,11 @@ export function requireTitle(value: unknown, field = "title"): string {
   return value.trim()
 }
 
+export function requireDescription(value: unknown, field = "description"): string {
+  if (typeof value !== "string" || value.trim() === "") throw new TodoError(`${field} must be a non-empty string.`)
+  return value.trim()
+}
+
 export function normalizeDueDate(value: unknown): string | null {
   if (value === null || value === undefined) return null
   const text = String(value).trim()
@@ -251,7 +256,7 @@ function normalizeTask(raw: unknown, index: number): Task {
   const activity = rawActivity.map(normalizeActivity).filter((entry): entry is ActivityEntry => entry !== null).slice(-ACTIVITY_LIMIT)
   return {
     id,
-    title: asString(source.title, "Untitled task").trim() || "Untitled task",
+    title: asString(source.title, "").trim(),
     description: asString(source.description, ""),
     status,
     priority: isPriority(source.priority) ? source.priority : "medium",
@@ -419,27 +424,33 @@ export interface CreateTaskInput {
   description?: unknown
   priority?: unknown
   dueDate?: unknown
+  status?: unknown
 }
 
 export function createTask(board: Board, input: CreateTaskInput, actor: Actor, now = Date.now()): Task {
-  const title = requireTitle(input.title)
+  const description = requireDescription(input.description)
+  let title = ""
+  if (input.title !== undefined && input.title !== null) {
+    if (typeof input.title !== "string") throw new TodoError("title must be a string.")
+    title = input.title.trim()
+  }
   const priority: Priority = input.priority === undefined || input.priority === null ? "medium" : requirePriority(input.priority)
   const dueDate = normalizeDueDate(input.dueDate)
-  const description = typeof input.description === "string" ? input.description.trim() : ""
+  const status: Status = input.status === undefined || input.status === null ? "backlog" : requireStatus(input.status)
   const id = `T-${board.nextTaskNumber}`
   board.nextTaskNumber += 1
   const task: Task = {
     id,
     title,
     description,
-    status: "backlog",
+    status,
     priority,
     dueDate,
     createdAt: now,
     updatedAt: now,
-    startedAt: null,
-    submittedAt: null,
-    completedAt: null,
+    startedAt: status === "in_progress" ? now : null,
+    submittedAt: status === "review" ? now : null,
+    completedAt: status === "done" ? now : null,
     order: nextOrder(board),
     nextSubtaskNumber: 1,
     subtasks: [],
@@ -472,7 +483,8 @@ export function updateTask(
   let touched = false
 
   if (patch.title !== undefined) {
-    const title = requireTitle(patch.title)
+    if (typeof patch.title !== "string") throw new TodoError("title must be a string.")
+    const title = patch.title.trim()
     if (title !== task.title) {
       task.title = title
       addActivity(task, { at: now, actor, kind: "updated", note: "title" })
@@ -480,8 +492,7 @@ export function updateTask(
     }
   }
   if (patch.description !== undefined) {
-    if (typeof patch.description !== "string") throw new TodoError("description must be a string.")
-    const description = patch.description.trim()
+    const description = requireDescription(patch.description)
     if (description !== task.description) {
       task.description = description
       addActivity(task, { at: now, actor, kind: "updated", note: "description" })
