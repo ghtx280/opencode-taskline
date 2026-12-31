@@ -6,7 +6,7 @@ const projectMetaProps = {
 }
 
 export const TodoRpc = Rpc.define({
-  id: "opencode-todo-flow",
+  id: "opencode-taskline",
   methods: {
     projects: {
       input: {

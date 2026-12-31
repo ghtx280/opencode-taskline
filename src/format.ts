@@ -125,7 +125,7 @@ export function formatBoardText(board: Board, projectLabel: string, options?: { 
 }
 
 const WORKFLOW_RULES = [
-  "## Todo board workflow (plugin opencode-todo-flow)",
+  "## Todo board workflow (plugin opencode-taskline)",
   "- The user keeps a per-project todo board. Tasks below are for this project and are ordered by priority (urgent > high > medium > low), then due date (earliest first; no due last), then manual order.",
   "- When the user asks to work on tasks, do the next task, or pick from the todo list: call todo_next for the top task (or todo_list for everything). Work on one task at a time.",
   "- Starting a task: call todo_start(taskId) before changing code; it moves the task to in_progress. If the task is in rework with open fix subtasks, do NOT call todo_start — take the next open fix with todo_start_subtask(taskId, subtaskId), do that fix, then call todo_complete_subtask(taskId, subtaskId) and move to the next fix. When the last fix/subtask is done, the parent automatically returns to review.",

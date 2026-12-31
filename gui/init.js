@@ -32,11 +32,11 @@ function compareTasks(a, b) {
 
 // gui/i18n.ts
 var en = {
-  sidebarLabel: "Tasks",
-  dialogTitle: "Tasks",
-  dialogDescription: "Project tasks with priorities, due dates, subtasks and review",
-  commandTitle: "Tasks: open task board",
-  commandDescription: "Manage project tasks: statuses, priorities, due dates, subtasks",
+  sidebarLabel: "Taskline",
+  dialogTitle: "Taskline",
+  dialogDescription: "Sidebar tasks & todo board for OpenCode",
+  commandTitle: "Taskline: open task board",
+  commandDescription: "Sidebar tasks & todo manager for OpenCode: priorities, due dates, subtasks, review",
   commandGroup: "Plugins",
   close: "Close",
   backToProjects: "← Projects",
@@ -170,7 +170,7 @@ function translate(key, vars) {
 }
 
 // gui/init.ts
-var RPC_ID = "opencode-todo-flow";
+var RPC_ID = "opencode-taskline";
 var DIALOG_ID = "todo";
 function t(key, vars) {
   return translate(key, vars);
@@ -285,12 +285,12 @@ function kindLabel(kind) {
   return t(kind === "fix" ? "kind.fix" : "kind.task");
 }
 var ICON = {
-  plus: "opencode-todo-flow:tf-plus",
-  calendar: "opencode-todo-flow:tf-calendar",
-  edit: "opencode-todo-flow:tf-edit",
-  trash: "opencode-todo-flow:tf-trash",
-  arrowLeft: "opencode-todo-flow:tf-arrow-left",
-  arrowRight: "opencode-todo-flow:tf-arrow-right"
+  plus: "opencode-taskline:tf-plus",
+  calendar: "opencode-taskline:tf-calendar",
+  edit: "opencode-taskline:tf-edit",
+  trash: "opencode-taskline:tf-trash",
+  arrowLeft: "opencode-taskline:tf-arrow-left",
+  arrowRight: "opencode-taskline:tf-arrow-right"
 };
 function mainStatusOptions() {
   const helps = {
@@ -482,7 +482,7 @@ var init_default = plugin.defineWindow((ctx) => {
     const status = res && res.status > 0 ? "HTTP " + String(res.status) : "";
     const text = status && detail ? status + ": " + detail : status || detail || t("unknownError");
     if (res && (res.status === 404 || res.status === 405 || res.status === 501)) {
-      return text + " — plugin server is unavailable; check that the opencode-todo-flow plugin is loaded.";
+      return text + " — plugin server is unavailable; check that the opencode-taskline plugin is loaded.";
     }
     return text;
   }
@@ -2309,7 +2309,7 @@ var init_default = plugin.defineWindow((ctx) => {
     id: "tasks",
     title: t("commandTitle"),
     description: t("commandDescription"),
-    keywords: "tasks todo backlog board kanban project",
+    keywords: "taskline tasks todo tasker sidebar backlog board kanban project review",
     group: t("commandGroup"),
     slash: { name: "tasks", arguments: true },
     run: () => openTodo()
@@ -2382,7 +2382,7 @@ var init_default = plugin.defineWindow((ctx) => {
     });
   } catch {}
   scheduleBadgeRefresh();
-  const remoteEvents = Server.OnEvent("rpc.opencode-todo-flow.", { server: "*" });
+  const remoteEvents = Server.OnEvent("rpc.opencode-taskline.", { server: "*" });
   remoteEvents.Connect(() => {
     scheduleBadgeRefresh();
     if (!Dialog.IsOpen(DIALOG_ID))

@@ -15,7 +15,7 @@ import {
 } from "../src/board.ts"
 import { translate, type MessageKey } from "./i18n.ts"
 
-const RPC_ID = "opencode-todo-flow"
+const RPC_ID = "opencode-taskline"
 const DIALOG_ID = "todo"
 
 function t(key: MessageKey, vars?: Record<string, string | number>): string {
@@ -169,12 +169,12 @@ function kindLabel(kind: SubtaskKind): string {
 }
 
 const ICON = {
-  plus: "opencode-todo-flow:tf-plus",
-  calendar: "opencode-todo-flow:tf-calendar",
-  edit: "opencode-todo-flow:tf-edit",
-  trash: "opencode-todo-flow:tf-trash",
-  arrowLeft: "opencode-todo-flow:tf-arrow-left",
-  arrowRight: "opencode-todo-flow:tf-arrow-right",
+  plus: "opencode-taskline:tf-plus",
+  calendar: "opencode-taskline:tf-calendar",
+  edit: "opencode-taskline:tf-edit",
+  trash: "opencode-taskline:tf-trash",
+  arrowLeft: "opencode-taskline:tf-arrow-left",
+  arrowRight: "opencode-taskline:tf-arrow-right",
 }
 
 function mainStatusOptions(): { value: string; label: string; help?: string }[] {
@@ -382,7 +382,7 @@ export default plugin.defineWindow((ctx) => {
     const status = res && res.status > 0 ? "HTTP " + String(res.status) : ""
     const text = status && detail ? status + ": " + detail : status || detail || t("unknownError")
     if (res && (res.status === 404 || res.status === 405 || res.status === 501)) {
-      return text + " — plugin server is unavailable; check that the opencode-todo-flow plugin is loaded."
+      return text + " — plugin server is unavailable; check that the opencode-taskline plugin is loaded."
     }
     return text
   }
@@ -2508,7 +2508,7 @@ export default plugin.defineWindow((ctx) => {
     id: "tasks",
     title: t("commandTitle"),
     description: t("commandDescription"),
-    keywords: "tasks todo backlog board kanban project",
+    keywords: "taskline tasks todo tasker sidebar backlog board kanban project review",
     group: t("commandGroup"),
     slash: { name: "tasks", arguments: true },
     run: () => openTodo(),
@@ -2598,7 +2598,7 @@ export default plugin.defineWindow((ctx) => {
 
   scheduleBadgeRefresh()
 
-  const remoteEvents = Server.OnEvent("rpc.opencode-todo-flow.", { server: "*" })
+  const remoteEvents = Server.OnEvent("rpc.opencode-taskline.", { server: "*" })
   remoteEvents.Connect(() => {
     scheduleBadgeRefresh()
     if (!Dialog.IsOpen(DIALOG_ID)) return

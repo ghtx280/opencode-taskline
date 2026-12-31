@@ -1,15 +1,15 @@
-# Tasks
+# Taskline — sidebar tasks & todo board for OpenCode
 
-A project-scoped task board for **OpenCode Desktop** with a built-in agent workflow: priorities, due dates, subtasks, review/rework fixes and explicit user approval.
+A **sidebar tasks & todo board** for **OpenCode Desktop** with a built-in agent workflow: priorities, due dates, subtasks, review/rework fixes and explicit user approval.
 
-- **Plugin name:** Tasks
-- **Package:** `opencode-todo-flow`
+- **Plugin name:** Taskline
+- **Package:** `opencode-taskline`
 - **UI language:** English only
 - **Compatible with:** OpenCode 2 / Desktop plugin contract `1.22` (tested on OpenCode Desktop 2.7.0)
 
 ## Features
 
-- **Tasks item in the sidebar**, right under Memory, with a **live badge** showing the number of backlog tasks (not taken into work yet). For an open session it counts the current project's backlog; on Home it sums the backlog across all projects. Updates in real time when you or the agent add, move or delete tasks. Click the item or run **`/tasks`** to open the modal.
+- **Taskline item in the sidebar**, right under Memory, with a **live badge** showing the number of backlog tasks (not taken into work yet). For an open session it counts the current project's backlog; on Home it sums the backlog across all projects. Updates in real time when you or the agent add, move or delete tasks. Click the item or run **`/tasks`** to open the modal.
 - **Projects are first-class**: every task belongs to an OpenCode project.
   - With an open session, the modal opens that session's project board immediately.
   - On Home (no session), or via **← Projects**, you get a project picker with task counters.
@@ -64,7 +64,7 @@ You don't need to name a task ID in chat: ask "do the next task from the task li
 From npm (once published):
 
 ```sh
-opencode plugin add opencode-todo-flow
+opencode plugin add opencode-taskline
 ```
 
 From a local checkout — add the path to the global `opencode.json` (so Desktop loads the GUI part):
@@ -73,16 +73,16 @@ From a local checkout — add the path to the global `opencode.json` (so Desktop
 // ~/.config/opencode/opencode.json
 {
   "plugins": [
-    "/absolute/path/to/opencode-todo-flow"
+    "/absolute/path/to/opencode-taskline"
   ]
 }
 ```
 
-On first run OpenCode Desktop asks to enable **Tasks** (it needs the `server-rpc` capability). After that **Tasks** appears in the sidebar under **Memory**.
+On first run OpenCode Desktop asks to enable **Taskline** (it needs the `server-rpc` capability). After that **Taskline** appears in the sidebar under **Memory**.
 
 ## Usage
 
-- **Sidebar → Tasks** or **`/tasks`** opens the modal.
+- **Sidebar → Taskline** or **`/tasks`** opens the modal.
 - **New task**: title (optional), description (required), status as `Backlog` / `In progress`, priority as text buttons, due date via the date + calendar button (defaults to today). Creating a task with only the description works.
 - **Open a task**: read-only view with title above and description below. Press the **edit** icon to open the form; save/cancel are plain text buttons.
 - **Subtasks & fixes**: add with the input + Add button, pick the kind as text buttons; the same **Kind** buttons filter the displayed list (show only `subtask` or only `fix`). Change status with the toggle button on each subtask card.
@@ -108,7 +108,7 @@ Project layout:
 
 - `src/board.ts` — pure task model, statuses, priorities, sorting, subtasks/fixes, transitions; unit-tested.
 - `src/service.ts` — storage-backed shared board service, write queue, RPC change events.
-- `src/rpc.ts` — RPC contract (`opencode-todo-flow`): `projects`, `board`, task/subtask mutations, `changed` event.
+- `src/rpc.ts` — RPC contract (`opencode-taskline`): `projects`, `board`, task/subtask mutations, `changed` event.
 - `src/index.ts` — server plugin: tools, context injection hook, RPC handlers.
 - `src/format.ts` — agent-facing text formatting.
 - `gui/init.ts`, `gui/i18n.ts` — Desktop GUI half (sidebar item with live badge, `/tasks` command, modal); bundled to `gui/init.js` by `npm run build:gui`.

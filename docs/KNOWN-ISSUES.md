@@ -22,7 +22,7 @@ The Psychoscript UI API exposes text fields, selects, buttons, etc., but no nati
 
 ## Unknown built-in icon names fall back to a generic file icon
 
-In OpenCode Desktop, an `IconName` that is not present in the host icon catalog renders as a generic file glyph instead of an obviously missing icon. Status and priority choices are therefore plain **text buttons** (no colored icons at all). The few icons that remain are **plugin-owned SVGs** in `gui/icons/` (referenced as `opencode-todo-flow:tf-*`): calendar, edit, trash and calendar arrows. Selected states use neutral `surface-selected` / `border-strong` tokens; the UI is English-only.
+In OpenCode Desktop, an `IconName` that is not present in the host icon catalog renders as a generic file glyph instead of an obviously missing icon. Status and priority choices are therefore plain **text buttons** (no colored icons at all). The few icons that remain are **plugin-owned SVGs** in `gui/icons/` (referenced as `opencode-taskline:tf-*`): calendar, edit, trash and calendar arrows. Selected states use neutral `surface-selected` / `border-strong` tokens; the UI is English-only.
 
 ## Plugin server can be loaded in more than one location/instance
 
@@ -34,4 +34,4 @@ Task ids are plain local project numbers (`1`, `2`, …), each project starts fr
 
 ## Title is optional, description is required
 
-Since the Tasks update, `title` may be empty and `description` must be a non-empty string (validated in `src/board.ts`, RPC schema, tools and GUI). Display headings fall back to the first line of the description.
+Since the Taskline update, `title` may be empty and `description` must be a non-empty string (validated in `src/board.ts`, RPC schema, tools and GUI). Display headings fall back to the first line of the description.

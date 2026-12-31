@@ -1,8 +1,8 @@
 #:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
-id = "opencode-todo-flow"
-name = "Tasks"
+id = "opencode-taskline"
+name = "Taskline"
 version = "0.1.0"
 contract = "1.22"
 entry = "init.js"
-description = "Project tasks in the Linear style: priorities, due dates, subtasks, review and rework flow"
+description = "Taskline — sidebar tasks & todo board for OpenCode with AI-agent workflow, priorities, due dates, subtasks and review/rework"
 capabilities = ["server-rpc"]

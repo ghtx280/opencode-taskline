@@ -58,7 +58,7 @@ function requireProjectId(value: unknown): string {
 }
 
 export default Plugin.define({
-  id: "opencode-todo-flow",
+  id: "opencode-taskline",
   async setup(ctx) {
     let rpcRegistration: any = null
 
@@ -221,7 +221,7 @@ export default Plugin.define({
       editor.namespace({
         name: "todo",
         description:
-          "Project todo board (opencode-todo-flow): list tasks, pick the next task by priority and due date, claim work, submit for review, request rework fixes and approve done.",
+          "Project todo board (opencode-taskline): list tasks, pick the next task by priority and due date, claim work, submit for review, request rework fixes and approve done.",
       })
 
       editor.add({
